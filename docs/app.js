@@ -29,6 +29,19 @@
   if (!Number.isInteger(language) || language < 0 || language > 3) language = 1;
   const text = () => window.FINANCE_TEXT[language];
   const local = (value) => Array.isArray(value) ? value[language] : value;
+  function calculationText(value) {
+    if (typeof value !== 'string') return local(value);
+    const { group, decimal, million } = window.FINANCE_NUMERIC[language];
+    return value.replace(/(?<=\d)m\b/g, million)
+      .replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d*\.\d+/g, number =>
+        number.replace(/[,.]/g, punctuation => punctuation === ',' ? group : decimal));
+  }
+  const reference = value => {
+    const label = window.FINANCE_REFERENCES[language];
+    return value.replace(/\bch\./g, label.chapter)
+      .replace(/\bpp\./g, label.pages).replace(/\bp\./g, label.page)
+      .replace(/\bEx\./g, label.example).replace(/quiz Q/g, label.quiz);
+  };
   const runs = read('runs-v1', {});
   const studied = read('studied', {});
   const topicChecks = {};
@@ -76,6 +89,9 @@
 
   function updateNavigation() {
     document.documentElement.lang = localeCodes[language];
+    document.title = 'Finance · ' + text().title;
+    $('navigation').setAttribute('aria-label', text().lessons);
+    $('languages').setAttribute('aria-label', local(['Site language', 'Язык сайта', '사이트 언어', 'Sayt tili']));
     $('navigation').innerHTML = [
       ['home', text().home], ['topics', text().lessons], ['quiz', text().quiz], ['final', local(final.label)],
       ['tutor', window.ProblemBoard.title(localeCodes[language])],
@@ -92,7 +108,7 @@
 
   function topicList(sections = groups) {
     return `<div class="chapter-grid">${sections.map(([id, titles, source]) => `<section class="panel chapter">
-      <h2>${esc(local(titles))}</h2><p class="reference">${esc(source)}</p>
+      <h2>${esc(local(titles))}</h2><p class="reference">${esc(reference(source))}</p>
       <ul class="topic-links">${topics.filter((item) => item.group === id).map((item) =>
         `<li><a href="${topicURL(item.id)}">${studied[item.id] ? '<span aria-hidden="true" class="done">✓</span>' : ''}${esc(topicTitle(item))}</a></li>`
       ).join('')}</ul><a class="button secondary" href="${quizURL('practice', id)}">${esc(text().practice)}</a>
@@ -129,7 +145,7 @@
       const wrong = checked && picked === i && !correct;
       const classes = ['choice', picked === i ? 'selected' : '', correct ? 'correct' : '', wrong ? 'incorrect' : ''].filter(Boolean).join(' ');
       return `<button type="button" class="${classes}" data-action="${action}" data-value="${i}" aria-pressed="${picked === i}"${checked ? ' disabled' : ''}>
-        <span class="choice-letter">${letter(i)}</span><span>${esc(local(choice))}</span></button>`;
+        <span class="choice-letter">${letter(i)}</span><span>${esc(calculationText(choice))}</span></button>`;
     }).join('')}</div>`;
   }
 
@@ -137,7 +153,7 @@
     const topic = byTopic.get(item.topic);
     const t = text();
     return `<section class="explanation ${correct ? 'correct' : 'incorrect'}" aria-live="polite"><strong>${esc(correct ? t.right : t.wrong)}</strong>
-      <p>${esc(local(topic.meaning))}</p>${item.reason ? `<code>${esc(item.reason)}</code>` : ''}
+      <p>${esc(local(topic.meaning))}</p>${item.reason ? `<code>${esc(calculationText(item.reason))}</code>` : ''}
       ${includeLink ? `<a href="${topicURL(item.topic)}">${esc(t.study)} · ${esc(topicTitle(topic))}</a>` : ''}</section>`;
   }
 
@@ -187,10 +203,10 @@
         <b class="process-token">${esc(icon)}</b>
       </div>
       <div class="current-calculation" aria-live="polite">
-        <strong class="animated-calculation">${esc(local(value))}</strong>
+        <strong class="animated-calculation">${esc(calculationText(value))}</strong>
         ${notes?.[openedStep] ? `<p>${esc(local(notes[openedStep]))}</p>` : ''}
       </div>
-      <ol class="calculation-trail">${steps.slice(0, openedStep).map(([, calculation]) => `<li>${esc(local(calculation))}</li>`).join('')}</ol>
+      <ol class="calculation-trail">${steps.slice(0, openedStep).map(([, calculation]) => `<li>${esc(calculationText(calculation))}</li>`).join('')}</ol>
       ${last && summary ? `<p class="meaning solution-note">${esc(local(summary))}</p>` : ''}
       <div class="actions"><button class="button secondary" type="button" data-action="step-back"${openedStep === 0 ? ' disabled' : ''}>${esc(t.back)}</button>
         <button class="button secondary" type="button" data-action="step-play">${esc(local(lessonLabels[playback]))}</button>
@@ -217,7 +233,7 @@
     const stageAt = stages.findIndex(([stage]) => stage === lessonStage);
     return `<a class="breadcrumb" href="${finalTopic ? '#/final' : '#/topics'}">${esc(finalTopic ? local(final.label) : t.lessons)} · ${esc(chapterTitle(topic.group))}</a>
       <section class="panel problem-card">
-        <article class="lesson-copy"><p class="reference">${esc(worked.ref || t.fromBook + ' · Ross ' + topic.source)}</p><h1>${esc(topicTitle(topic))}</h1>
+        <article class="lesson-copy"><p class="reference">${esc(worked.ref ? reference(worked.ref) : t.fromBook + ' · Ross ' + reference(topic.source))}</p><h1>${esc(topicTitle(topic))}</h1>
           ${problems.book[id] ? `<div class="case-picker actions"><button class="button secondary" type="button" data-action="case-select" data-value="practice" aria-pressed="${!bookCase}">${esc(local(lessonLabels.original))}</button><button class="button secondary" type="button" data-action="case-select" data-value="book" aria-pressed="${bookCase}">${esc(local(lessonLabels.book))}</button></div>` : ''}
           <h2>${esc(local(lessonLabels.problem))}</h2><p class="problem-text">${esc(local(worked.prompt || problems.prompts[id]))}</p>
           ${stageAt === 0 ? `<p class="problem-tip">${esc(local(lessonLabels.tryFirst))}</p><button class="button primary" type="button" data-action="lesson-stage" data-value="formula">${esc(local(lessonLabels[formula ? 'revealFormula' : 'revealRule']))}</button>` : ''}
@@ -226,7 +242,7 @@
       </section>
       ${stageAt >= 1 ? `<section class="panel lesson-copy lesson-formula">
         <h2>${esc(local(lessonLabels[formula ? 'formula' : 'rule']))}</h2>
-        ${formula ? `<code class="equation">${esc(formula)}</code>` : ''}
+        ${formula ? `<code class="equation">${esc(local(formula))}</code>` : ''}
         ${keys.length ? `<h3>${esc(t.symbols)}</h3><dl class="definitions">${meanings}</dl>` : ''}
         ${!formula ? `<p class="meaning">${esc(local(topic.meaning))}</p>` : ''}
         ${stageAt === 1 ? `<button class="button secondary" type="button" data-action="lesson-stage" data-value="problem">${esc(t.back)}</button>
