@@ -70,7 +70,8 @@ h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:
 .go{background:var(--ink);color:var(--bg);border:0;border-radius:12px;padding:0 22px;font-weight:600;min-height:56px}
 .go.stop{background:var(--m-red);color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}
-.stage .chips{max-height:92px;overflow:auto}
+.stage .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.stage .chip{flex:none;white-space:nowrap}
 .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;font-size:14px;min-height:38px}
 .chip:hover{border-color:var(--accent)}
 .opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--soft)}
@@ -359,13 +360,14 @@ function say(text){
 let busy=false, ctrl=null, history=[];
 const note=$('#note'), status=$('#status'), go=$('#go');
 /* Server endpoint: same-origin on Netlify, or the URL from board-config.js when the page is on GitHub Pages. */
-const ENDPOINT = window.FINANCE_BOARD_ENDPOINT || '/.netlify/functions/board';
+const ENDPOINT = window.FINANCE_BOARD_ENDPOINT || (/netlify\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? '/.netlify/functions/board' : '');
 const codeRow=$('#codeRow');
 $('#code').value=store.get('code','');
 $('#codeSave').onclick=()=>{ store.set('code',$('#code').value.trim()); codeRow.classList.remove('show'); note.className='note'; note.textContent=tt('Код сохранён. Задай вопрос ещё раз.','Code saved. Ask your question again.') };
 async function stream(body, onText, signal){
+  if(!ENDPOINT){ const err=new Error('unconfigured'); err.code='unconfigured'; throw err }
   const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
-  if(!res.ok){ let code='upstream'; try{ code=(await res.json()).error||code }catch(e){} const err=new Error(code); err.code=code; throw err }
+  if(!res.ok){ let code=res.status===404||res.status===405?'unconfigured':'upstream'; try{ code=(await res.json()).error||code }catch(e){} const err=new Error(code); err.code=code; throw err }
   if(!res.body){ const t=await res.text(); onText({text:t}); return {text:t} }
   const rd=res.body.getReader(), dec=new TextDecoder(); let text='';
   for(;;){ const {done,value}=await rd.read(); if(done) break; text+=dec.decode(value,{stream:true}); onText({text}) }
@@ -379,6 +381,7 @@ async function ask(question, shown){
   const lang=$('#lang').value;
   narr.replaceChildren(); lastP=null;
   const qp=document.createElement('p'); qp.className='q'; qp.textContent=shown||question; narr.appendChild(qp);
+  const prevBoards=boards, prevCur=cur;
   boards=[[]]; cur=0; svg.replaceChildren(); timeline=null; seed=7; renderNav();
   setBusy(true); ctrl=new AbortController();
   let done=0, queue=[], drawing=null, full='', ended=false;
@@ -396,10 +399,11 @@ async function ask(question, shown){
     history.push({role:'user',content:'Earlier question: '+question},{role:'assistant',content:full.slice(0,6000)});
   }catch(e){
     ended=true; if(full) feed(full); while(drawing) await drawing;
+    if(!boards.some(b=>b.length)){ boards=prevBoards; busy=false; await drawBoard(prevCur,false) }
     note.className='note err';
     const c=e?.code;
     if(c==='access_code'){ codeRow.classList.add('show'); $('#code').focus() }
-    note.textContent=e?.name==='AbortError'?tt('Остановлено.','Stopped.'):c==='access_code'?tt('Нужен код доступа к ИИ: введи его ниже.','An AI access code is needed: enter it below.'):c==='unconfigured'?tt('ИИ-сервер ещё не настроен: нужен API-ключ в настройках Netlify.','The AI server is not set up yet: an API key is needed in Netlify settings.'):c==='rate_limited'?tt('Слишком много запросов подряд. Подожди минуту.','Too many requests. Wait a minute.'):e instanceof TypeError?tt('Нет связи с ИИ-сервером. Проверь интернет или адрес в board-config.js.','Cannot reach the AI server. Check the connection or the address in board-config.js.'):tt('Не получилось получить ответ (','Could not get an answer (')+(c||'error')+tt('). Попробуй ещё раз.','). Try again.');
+    note.textContent=e?.name==='AbortError'?tt('Остановлено.','Stopped.'):c==='access_code'?tt('Нужен код доступа к ИИ: введи его ниже.','An AI access code is needed: enter it below.'):c==='unconfigured'?tt('ИИ ещё не подключён к сайту: нужен API-ключ на сервере. Темы, практика, шпаргалка и план работают и без него.','The AI is not connected to the site yet: the server needs an API key. Topics, practice, cheat sheet and plan work without it.'):c==='rate_limited'?tt('Слишком много запросов подряд. Подожди минуту.','Too many requests. Wait a minute.'):e instanceof TypeError?tt('Нет связи с ИИ-сервером. Проверь интернет или адрес в board-config.js.','Cannot reach the AI server. Check the connection or the address in board-config.js.'):tt('Не получилось получить ответ (','Could not get an answer (')+(c||'error')+tt('). Попробуй ещё раз.','). Try again.');
   }finally{ setBusy(false); if(lastP) lastP.classList.remove('now'); store.set('last',{boards,narr:[...narr.querySelectorAll('p')].map(p=>[p.className,p.textContent])}) }
 }
 $('#askForm').onsubmit=e=>{ e.preventDefault(); if(busy){ ctrl?.abort(); return } const q=$('#q').value.trim(); if(q){ ask(q); } };
