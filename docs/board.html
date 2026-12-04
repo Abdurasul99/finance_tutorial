@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Финал · ИИ-доска · Finance</title>
+<link rel="icon" href="data:,">
+<script src="board-config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday study tool, calm and focused, exam is close
+   IDEA the classroom whiteboard from the exam announcement: white board, aluminium frame, four markers
+   PICTURE the live board where the tutor draws timelines, coins, bonds and formulas as it explains
+   COLOUR warm wall ground, white board, black/blue/red/green marker inks; night = dark glass board
+   TYPE Caveat for marker writing on the board, Geist for the interface, Geist Mono for formulas
+   LAYOUT board left (about 65%) with narration beside it; on phone: board, narration, input */
+:root{color-scheme:light dark;
+--bg:light-dark(#efe6d6,#151719);--panel:light-dark(#fbf8f2,#1e2124);--line:light-dark(#d9ccb6,#33383d);
+--ink:light-dark(#1d1f22,#eceae4);--soft:light-dark(#5c5850,#a4a39d);
+--board:light-dark(#fdfdfb,#1f2629);--frame:light-dark(#b8bcc0,#4a5157);
+--m-black:light-dark(#22252a,#f2f1ea);--m-blue:light-dark(#1d5bd6,#80b4ff);--m-red:light-dark(#d1362a,#ff8a78);--m-green:light-dark(#178048,#74d9a0);--m-orange:light-dark(#d9790f,#ffbe5c);
+--accent:light-dark(#1d5bd6,#80b4ff);--hl:light-dark(#fff1a8,#5a5220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(2.5vw,16px)}
+header{padding:22px 0 14px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.sub{color:var(--soft);margin:6px 0 0}
+.dates{display:flex;flex-wrap:wrap;gap:10px}
+.date{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;min-width:150px}
+.date b{display:block;font-size:22px;line-height:1.1;white-space:nowrap}
+.date small{color:var(--soft);font-size:13px}
+.date.final{border-color:var(--m-red)}
+.date.final b{color:var(--m-red)}
+.stage{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;align-items:stretch}
+.chat{display:flex;flex-direction:column;gap:10px;contain:size;min-height:420px}
+.chat .side{flex:1;min-height:0}
+.back{color:var(--soft);text-decoration:none;font-size:14px}
+.back:hover{color:var(--ink)}
+.code{display:none;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.code.show{display:flex}
+.code input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;background:var(--panel);width:180px}
+.boardbox{background:var(--frame);padding:10px;border-radius:14px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.board{position:relative;background:var(--board);border-radius:6px;aspect-ratio:5/3;overflow:hidden}
+.board svg{position:absolute;inset:0;width:100%;height:100%}
+.board svg text{font-family:Caveat,'Comic Sans MS',cursive;font-weight:700}
+.board svg .mono{font-family:'Geist Mono',ui-monospace,monospace;font-weight:500}
+.tray{display:flex;align-items:center;gap:8px;padding:8px 4px 0;flex-wrap:wrap}
+.marker{width:34px;height:10px;border-radius:3px}
+.tray .sp{flex:1}
+.tbtn{background:var(--board);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:4px 12px;font-size:14px}
+.tbtn:disabled{opacity:.4;cursor:default}
+.pageno{font-size:14px;color:var(--ink);min-width:48px;text-align:center}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.side h2{font-size:15px;margin:0;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.status{font-weight:400;color:var(--soft);font-size:13px}
+.narr{flex:1;overflow:auto;padding:10px 16px 16px;min-height:160px}
+.narr p{margin:0 0 10px;padding:6px 10px;border-radius:8px;transition:background .3s}
+.narr p.now{background:var(--hl)}
+.narr .q{font-weight:600;border-left:3px solid var(--accent);border-radius:0;padding-left:10px}
+.empty{color:var(--soft)}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.ask textarea{min-height:56px;max-height:180px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel);font-size:16px}
+.go{background:var(--ink);color:var(--bg);border:0;border-radius:12px;padding:0 22px;font-weight:600;min-height:56px}
+.go.stop{background:var(--m-red);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.stage .chips{max-height:92px;overflow:auto}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;font-size:14px;min-height:38px}
+.chip:hover{border-color:var(--accent)}
+.opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--soft)}
+.opts select{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 8px;font-size:14px}
+.note{font-size:14px;color:var(--soft);margin:10px 0 0}
+.note.err{color:var(--m-red)}
+nav.tabs{display:flex;gap:6px;margin:34px 0 0;border-bottom:2px solid var(--line);overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 16px;font-weight:600;font-size:16px;color:var(--soft);white-space:nowrap}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+section.pane{padding:22px 0 60px}
+.chs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chs button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;min-height:44px;text-align:left}
+.chs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chs small{display:block;font-size:13px;opacity:.75}
+.chhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:baseline}
+.chhead h2{font-size:28px;line-height:1.1;margin:0;letter-spacing:-.01em}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h3{font-size:17px;margin:0 0 6px}
+.sec{border-top:1px solid var(--line);padding:14px 0}
+.sec:first-child{border-top:0;padding-top:4px}
+.sec .row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sec h4{margin:0;font-size:16px}
+.sec h4 span{color:var(--soft);font-weight:400;font-size:14px;white-space:nowrap}
+.sec p{margin:6px 0 0}
+.mini{flex:none;border:1px solid var(--accent);color:var(--accent);background:none;border-radius:8px;padding:6px 10px;font-size:14px;min-height:36px;white-space:nowrap}
+.f{font-family:'Geist Mono',ui-monospace,monospace;font-size:14px;background:var(--bg);border-radius:6px;padding:6px 9px;margin:6px 0 0;overflow-x:auto;white-space:pre}
+.trap li{margin:0 0 8px}
+.ex p{margin:6px 0}
+.qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px}
+.qc{display:flex;flex-direction:column;gap:8px}
+.qc .tag{font-size:13px;color:var(--soft)}
+.qc .ans{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qc input{width:150px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;background:var(--bg)}
+.qc .choice{display:block;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;width:100%;min-height:40px}
+.qc .choice.ok{border-color:var(--m-green);background:color-mix(in srgb,var(--m-green) 14%,transparent)}
+.qc .choice.no{border-color:var(--m-red);background:color-mix(in srgb,var(--m-red) 12%,transparent)}
+.res{font-size:14px;min-height:1.4em}
+.res.ok{color:var(--m-green)}.res.no{color:var(--m-red)}
+.qc.done{border-color:var(--m-green)}
+.sol{font-size:14px;color:var(--soft);font-family:'Geist Mono',monospace;white-space:pre-wrap}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--m-green)}
+.sheet{columns:2 360px;column-gap:24px}
+.sheet .card{break-inside:avoid;margin-bottom:16px}
+.sheet .f{white-space:pre-wrap}
+.plan{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.day.today{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.day.big{border-color:var(--m-red);box-shadow:inset 4px 0 0 var(--m-red)}
+.day .d{font-weight:600;white-space:nowrap}
+.day .d small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.day input{width:22px;height:22px}
+.day.past{opacity:.6}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.chat{contain:none;order:2}.chat .side{max-height:340px;min-height:160px}.boardcol{order:1}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ask{grid-template-columns:minmax(0,1fr)}.go{min-height:48px}.day{grid-template-columns:80px minmax(0,1fr) auto}header{padding-top:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <a class="back" href="./#/home">← Finance: все уроки</a>
+    <h1>Финал по корпоративным финансам</h1>
+    <p class="sub">Ross, Westerfield, Jordan · Fundamentals of Corporate Finance, 12e · главы 3, 4, 6, 7, 8 · шпаргалка A4 с двух сторон</p>
+  </div>
+  <div class="dates" id="dates"></div>
+</header>
+
+<div class="stage">
+  <div class="chat">
+    <aside class="side">
+      <h2>Объяснение <span class="status" id="status">готов</span></h2>
+      <div class="narr" id="narr"><p class="empty">Здесь преподаватель рассказывает по шагам, а справа одновременно рисует. Задай вопрос, вставь задачу целиком или нажми «На доске» у любой темы ниже.</p></div>
+    </aside>
+    <form class="ask" id="askForm">
+      <textarea id="q" placeholder="Вопрос или задача по главам 3, 4, 6, 7, 8"></textarea>
+      <button class="go" id="go" type="submit">Объяснить</button>
+    </form>
+    <div class="code" id="codeRow"><label for="code">Код доступа к ИИ</label><input id="code" type="password" autocomplete="off"><button class="mini" type="button" id="codeSave">Сохранить</button></div>
+    <div class="chips" id="quick"></div>
+    <div class="opts">
+      <label>Язык <select id="lang"><option value="ru">Русский</option><option value="en">English</option><option value="uz">Oʻzbekcha</option><option value="ko">한국어</option></select></label>
+      <label>Глубина <select id="depth"><option value="default">Обычно</option><option value="complex">Подробно</option><option value="quick">Быстро</option></select></label>
+    </div>
+    <p class="note" id="note" style="margin:0"></p>
+  </div>
+  <div class="boardcol">
+    <div class="boardbox">
+      <div class="board"><svg id="svg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Доска с объяснением"></svg></div>
+      <div class="tray">
+        <span class="marker" style="background:var(--m-black)"></span><span class="marker" style="background:var(--m-blue)"></span><span class="marker" style="background:var(--m-red)"></span><span class="marker" style="background:var(--m-green)"></span>
+        <span class="sp"></span>
+        <button class="tbtn" id="prev" aria-label="Предыдущая доска">‹</button>
+        <span class="pageno" id="pageno">1 / 1</span>
+        <button class="tbtn" id="next" aria-label="Следующая доска">›</button>
+        <button class="tbtn" id="replay">Нарисовать заново</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="topics" aria-selected="true">Темы по главам</button>
+  <button role="tab" data-tab="practice" aria-selected="false">Практика</button>
+  <button role="tab" data-tab="sheet" aria-selected="false">Шпаргалка A4</button>
+  <button role="tab" data-tab="plan" aria-selected="false">План до 21 декабря</button>
+</nav>
+<section class="pane" id="p-topics"></section>
+<section class="pane" id="p-practice" hidden></section>
+<section class="pane" id="p-sheet" hidden></section>
+<section class="pane" id="p-plan" hidden></section>
+</div>
+
+<script type="module">
+import {CH,QS,PLAN} from './final-course.mjs';
+{
+/* ---------------- course data (Ross 12e; page numbers are printed pages) ---------------- */
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k,d){try{const v=localStorage.getItem('fin-final:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('fin-final:'+k,JSON.stringify(v))}catch(e){}}};
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseDay = s => {const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const todayS = ymd(new Date());
+const daysTo = s => Math.round((parseDay(s) - parseDay(todayS)) / 864e5);
+const wd = d => d.toLocaleDateString('ru-RU',{weekday:'short'});
+const dm = d => d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+const plural = n => {const a=Math.abs(n)%100,b=a%10;return a>10&&a<20?'дней':b===1?'день':b>1&&b<5?'дня':'дней'};
+
+/* dates */
+$('#dates').innerHTML = [['2026-12-14','Предварительный, онлайн',''],['2026-12-21','Финальный экзамен','final']].map(([d,l,c])=>{
+  const n=daysTo(d);const t=n>0?'через '+n+' '+plural(n):n===0?'сегодня':'прошёл';
+  return `<div class="date ${c}"><small>${esc(l)}</small><b>${esc(dm(parseDay(d)))}</b><small>${esc(t)}</small></div>`}).join('');
+
+/* ---------------- whiteboard engine ---------------- */
+const svg = $('#svg'), NS = 'http://www.w3.org/2000/svg';
+const COL = {black:'var(--m-black)',blue:'var(--m-blue)',red:'var(--m-red)',green:'var(--m-green)',orange:'var(--m-orange)'};
+const col = c => COL[(c||'').trim().toLowerCase()] || COL.black;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let speed = 1, timeline = null, seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647 - .5;
+const num = (v,d,lo,hi) => {let n=parseFloat(v);if(!isFinite(n))n=d;return Math.max(lo,Math.min(hi,n))};
+const X = v => num(v,500,0,1000), Y = v => num(v,300,0,600);
+const wait = ms => new Promise(r => setTimeout(r, reduce||speed===0 ? 0 : ms));
+function el(tag, attrs, parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e}
+function wob(x1,y1,x2,y2){const mx=(x1+x2)/2+rnd()*4,my=(y1+y2)/2+rnd()*4;return `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`}
+async function stroke(d, c, w, opt={}){
+  const p = el('path',{d,fill:opt.fill||'none',stroke:c,'stroke-width':w||3,'stroke-linecap':'round','stroke-linejoin':'round'},opt.parent);
+  if(reduce||speed===0) return p;
+  const L = p.getTotalLength ? p.getTotalLength() : 200;
+  p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+  if(opt.fill) p.style.fillOpacity = 0;
+  const ms = Math.max(180, Math.min(900, L*1.6));
+  p.getBoundingClientRect();
+  p.style.transition = `stroke-dashoffset ${ms}ms ease-out, fill-opacity 300ms ${ms}ms`;
+  p.style.strokeDashoffset = 0; if(opt.fill) p.style.fillOpacity = opt.fo ?? 1;
+  await wait(ms); return p;
+}
+function wrapLines(text, size, maxw){
+  if(!maxw) return [text];
+  const per = Math.max(6, Math.floor(maxw / (size*0.47)));
+  const out=[]; let line='';
+  for(const w of text.split(/\s+/)){ if((line+' '+w).trim().length>per && line){out.push(line);line=w}else line=(line+' '+w).trim() }
+  if(line) out.push(line); return out;
+}
+async function write(x,y,text,size,c,opt={}){
+  size = num(size,26,12,60);
+  const lines = wrapLines(String(text||''), size, opt.maxw ? num(opt.maxw,0,40,1000) : Math.max(120, 985 - x));
+  const t = el('text',{x,y,fill:c,'font-size':size,'text-anchor':opt.anchor||'start',class:opt.mono?'mono':''},opt.parent);
+  for(let i=0;i<lines.length;i++){
+    const sp = el('tspan',{x,dy:i?size*1.12:0},t);
+    if(reduce||speed===0){sp.textContent=lines[i];continue}
+    const s=lines[i]; const step=Math.max(1,Math.ceil(s.length/40));
+    for(let k=step;k<=s.length+step-1;k+=step){sp.textContent=s.slice(0,k);await wait(18*step)}
+  }
+  return t;
+}
+const circ=(x,y,r)=>`M${x+r} ${y} A${r} ${r} 0 1 0 ${x-r} ${y} A${r} ${r} 0 1 0 ${x+r} ${y}`;
+const ICONS = {
+  bank(x,y,s){return [`M${x-s} ${y-s*.55} L${x} ${y-s} L${x+s} ${y-s*.55} Z`,`M${x-s*.9} ${y+s*.75} L${x+s*.9} ${y+s*.75}`,...[-.6,-.2,.2,.6].map(k=>`M${x+k*s} ${y-s*.45} L${x+k*s} ${y+s*.7}`)]},
+  factory(x,y,s){return [`M${x-s} ${y+s*.7} L${x-s} ${y-s*.1} L${x-s*.5} ${y-s*.45} L${x-s*.5} ${y-s*.1} L${x} ${y-s*.45} L${x} ${y-s*.1} L${x+s*.4} ${y-s*.1} L${x+s*.4} ${y-s} L${x+s*.7} ${y-s} L${x+s*.7} ${y+s*.7} Z`]},
+  person(x,y,s){return [circ(x,y-s*.6,s*.32),`M${x-s*.6} ${y+s*.8} Q${x-s*.6} ${y-s*.15} ${x} ${y-s*.15} Q${x+s*.6} ${y-s*.15} ${x+s*.6} ${y+s*.8}`]},
+  doc(x,y,s){return [`M${x-s*.65} ${y-s*.85} L${x+s*.35} ${y-s*.85} L${x+s*.65} ${y-s*.55} L${x+s*.65} ${y+s*.85} L${x-s*.65} ${y+s*.85} Z`,...[-.35,0,.35].map(k=>`M${x-s*.4} ${y+k*s} L${x+s*.4} ${y+k*s}`)]},
+  house(x,y,s){return [`M${x-s*.85} ${y-s*.05} L${x} ${y-s*.85} L${x+s*.85} ${y-s*.05}`,`M${x-s*.65} ${y-s*.2} L${x-s*.65} ${y+s*.8} L${x+s*.65} ${y+s*.8} L${x+s*.65} ${y-s*.2}`,`M${x-s*.15} ${y+s*.8} L${x-s*.15} ${y+s*.3} L${x+s*.15} ${y+s*.3} L${x+s*.15} ${y+s*.8}`]},
+  car(x,y,s){return [`M${x-s} ${y+s*.3} L${x-s} ${y-s*.05} L${x-s*.55} ${y-s*.1} L${x-s*.3} ${y-s*.5} L${x+s*.4} ${y-s*.5} L${x+s*.65} ${y-s*.1} L${x+s} ${y-s*.05} L${x+s} ${y+s*.3} Z`,circ(x-s*.5,y+s*.55,s*.22),circ(x+s*.5,y+s*.55,s*.22)]},
+  clock(x,y,s){return [circ(x,y,s*.8),`M${x} ${y} L${x} ${y-s*.5}`,`M${x} ${y} L${x+s*.35} ${y+s*.15}`]},
+  chart(x,y,s){return [`M${x-s} ${y+s*.8} L${x+s} ${y+s*.8}`,`M${x-s*.8} ${y+s*.5} L${x-s*.3} ${y} L${x+s*.1} ${y+s*.2} L${x+s*.8} ${y-s*.7}`]}
+};
+async function cmd(line){
+  const p = line.split('|').map(s=>s.trim()); const k = p[0].toUpperCase();
+  switch(k){
+   case 'CLEAR': svg.replaceChildren(); timeline=null; return;
+   case 'TITLE': { await write(30,52,p[1],34,col('blue'),{maxw:900}); await stroke(wob(30,64,Math.min(960,30+String(p[1]||'').length*15),66),col('blue'),2.5); return; }
+   case 'SAY': return say(p.slice(1).join('|'));
+   case 'TEXT': return write(X(p[1]),Y(p[2]),p[3],p[4],col(p[5]),{maxw:p[6]});
+   case 'FORMULA': { const x=X(p[1]),y=Y(p[2]),t=p[3]||'',s=num(p[4],22,14,40);
+      const g=el('g',{});const w=Math.min(1000-x-10,t.length*s*0.62+28);
+      await stroke(wob(x-10,y-s-8,x+w,y-s-6)+wob(x+w,y-s-6,x+w,y+12)+wob(x+w,y+12,x-10,y+12)+wob(x-10,y+12,x-10,y-s-8),col(p[5]||'blue'),2,{parent:g});
+      return write(x+4,y,t,s,col(p[5]||'black'),{mono:true,maxw:2000,parent:g}); }
+   case 'BOX': { const x=X(p[1]),y=Y(p[2]),w=num(p[3],160,10,1000),h=num(p[4],70,10,600),c=col(p[6]);
+      await stroke(wob(x,y,x+w,y)+wob(x+w,y,x+w,y+h)+wob(x+w,y+h,x,y+h)+wob(x,y+h,x,y),c,3);
+      if(p[5]) await write(x+w/2,y+h/2+9,p[5],Math.min(26,num(p[7],24,12,40)),c,{anchor:'middle',maxw:w-10}); return; }
+   case 'CIRCLE': { const x=X(p[1]),y=Y(p[2]),r=num(p[3],40,5,300),c=col(p[5]);
+      await stroke(circ(x,y,r),c,3);
+      if(p[4]) await write(x,y+9,p[4],24,c,{anchor:'middle',maxw:r*2}); return; }
+   case 'LINE': return stroke(wob(X(p[1]),Y(p[2]),X(p[3]),Y(p[4])),col(p[5]),num(p[6],3,1,10));
+   case 'ARROW': { const x1=X(p[1]),y1=Y(p[2]),x2=X(p[3]),y2=Y(p[4]),c=col(p[6]);const a=Math.atan2(y2-y1,x2-x1),h=14;
+      await stroke(wob(x1,y1,x2,y2),c,3);
+      await stroke(`M${x2-h*Math.cos(a-.45)} ${y2-h*Math.sin(a-.45)} L${x2} ${y2} L${x2-h*Math.cos(a+.45)} ${y2-h*Math.sin(a+.45)}`,c,3);
+      if(p[5]) await write((x1+x2)/2+(Math.abs(y2-y1)>Math.abs(x2-x1)?10:0),(y1+y2)/2-10,p[5],22,c,{anchor:Math.abs(y2-y1)>Math.abs(x2-x1)?'start':'middle',maxw:260}); return; }
+   case 'HIGHLIGHT': { const x=X(p[1]),y=Y(p[2]),w=num(p[3],100,5,1000),h=num(p[4],30,5,600);
+      const r=el('rect',{x,y,width:0,height:h,fill:'var(--hl)',rx:4});svg.insertBefore(r,svg.firstChild);
+      if(!reduce&&speed){r.style.transition='width .5s ease-out';r.getBoundingClientRect()} r.setAttribute('width',w); await wait(500); return; }
+   case 'TIMELINE': { const x=X(p[1]),y=Y(p[2]),w=num(p[3],800,50,1000),n=Math.round(num(p[4],5,1,40));const labs=(p[5]||'').split(',').map(s=>s.trim());
+      timeline={x,y,w,n};await stroke(wob(x,y,x+w,y),col('black'),3);
+      for(let i=0;i<=n;i++){const tx=x+w*i/n;el('path',{d:`M${tx} ${y-8} L${tx} ${y+8}`,stroke:col('black'),'stroke-width':3,'stroke-linecap':'round'});
+        if(n<=12||i%Math.ceil(n/12)===0||i===n){await write(tx,y+32,labs[i]||String(i),20,col('black'),{anchor:'middle',maxw:2000})}}
+      return; }
+   case 'CF': { if(!timeline) return; const t=num(p[1],0,0,timeline.n),a=parseFloat(String(p[2]).replace(/[^0-9.\-]/g,''))||0;
+      const tx=timeline.x+timeline.w*t/timeline.n,up=a>=0,c=col(p[4]||(up?'green':'red')),L=num(p[5],80,30,220),y0=timeline.y+(up?-12:44),y1=up?y0-L:y0+L;
+      await stroke(wob(tx,y0,tx,y1),c,3.5);
+      await stroke(`M${tx-9} ${y1+(up?12:-12)} L${tx} ${y1} L${tx+9} ${y1+(up?12:-12)}`,c,3.5);
+      await write(tx,up?y1-10:y1+26,p[3]||p[2],22,c,{anchor:'middle',maxw:2000}); return; }
+   case 'COINS': { const x=X(p[1]),y=Y(p[2]),n=Math.round(num(p[3],3,1,14)),c=col(p[5]||'orange');
+      for(let i=0;i<n;i++){const cy=y-i*9;const e=el('ellipse',{cx:x,cy,rx:26,ry:8,fill:'var(--board)',stroke:c,'stroke-width':3});if(!reduce&&speed){e.style.opacity=0;e.getBoundingClientRect();e.style.transition='opacity .15s';e.style.opacity=1;await wait(70)}}
+      if(p[4]) await write(x,y+34,p[4],22,c,{anchor:'middle',maxw:220}); return; }
+   case 'BAR': { const x=X(p[1]),y=Y(p[2]),w=num(p[3],50,5,400),h=num(p[4],100,2,580),c=col(p[6]||'blue');
+      const r=el('rect',{x,y,width:w,height:0,fill:c,'fill-opacity':.25,stroke:c,'stroke-width':3,rx:2});
+      if(!reduce&&speed){r.style.transition='y .6s ease-out,height .6s ease-out';r.getBoundingClientRect()}
+      r.setAttribute('y',y-h);r.setAttribute('height',h);await wait(600);
+      if(p[5]) await write(x+w/2,y-h-10,p[5],22,c,{anchor:'middle',maxw:2000}); return; }
+   case 'TABLE': { const x=X(p[1]),y=Y(p[2]),rows=(p[3]||'').split('/').map(r=>r.split(';'));const cw=num(p[4],140,40,600),rh=34,c=col(p[5]);
+      const cols=Math.max(...rows.map(r=>r.length));
+      for(let r=0;r<=rows.length;r++) await stroke(wob(x,y+r*rh,x+cols*cw,y+r*rh),c,r===1?3:1.6);
+      for(let i=0;i<=cols;i++) el('path',{d:`M${x+i*cw} ${y} L${x+i*cw} ${y+rows.length*rh}`,stroke:c,'stroke-width':1.6});
+      for(let r=0;r<rows.length;r++)for(let i=0;i<rows[r].length;i++) await write(x+i*cw+8,y+r*rh+25,rows[r][i],r===0?22:21,r===0?col('blue'):c,{maxw:2000});
+      return; }
+   case 'ICON': { const kind=(p[3]||'doc').toLowerCase(),f=ICONS[kind]||ICONS.doc,x=X(p[1]),y=Y(p[2]),s=num(p[5],40,15,120),c=col(p[6]);
+      await stroke(f(x,y,s).join(' '),c,3);
+      if(p[4]) await write(x,y+s+28,p[4],22,c,{anchor:'middle',maxw:260}); return; }
+   case 'CHECK': { const x=X(p[1]),y=Y(p[2]); await stroke(`M${x-14} ${y} L${x-3} ${y+14} L${x+20} ${y-18}`,col('green'),5); return; }
+   case 'CROSS': { const x=X(p[1]),y=Y(p[2]); await stroke(`M${x-14} ${y-14} L${x+14} ${y+14} M${x+14} ${y-14} L${x-14} ${y+14}`,col('red'),5); return; }
+   case 'PAUSE': return wait(num(p[1],600,0,3000));
+  }
+}
+
+/* boards: each board is the list of command lines drawn on it */
+let boards=[[]], cur=0, narrOf=[[]];
+function renderNav(){ $('#pageno').textContent=(cur+1)+' / '+boards.length; $('#prev').disabled=cur===0||busy; $('#next').disabled=cur>=boards.length-1||busy; $('#replay').disabled=busy||!boards[cur].length }
+async function drawBoard(i, animated){
+  cur=i; const old=speed; speed=animated?1:0; svg.replaceChildren(); timeline=null; seed=7+i;
+  for(const l of boards[i]) if(!/^SAY\b/i.test(l)) await cmd(l);
+  speed=old; renderNav();
+}
+$('#prev').onclick=()=>{ if(cur>0) drawBoard(cur-1,false) };
+$('#next').onclick=()=>{ if(cur<boards.length-1) drawBoard(cur+1,false) };
+$('#replay').onclick=()=>drawBoard(cur,true);
+
+/* narration */
+const narr=$('#narr'); let lastP=null;
+function say(text){
+  if(!text) return; if(lastP) lastP.classList.remove('now');
+  const p=document.createElement('p'); p.textContent=text; p.className='now'; narr.appendChild(p); lastP=p;
+  narr.scrollTop=narr.scrollHeight; return wait(Math.min(2600, 500+text.length*22));
+}
+
+/* ---------------- AI ---------------- */
+
+let busy=false, ctrl=null, history=[];
+const note=$('#note'), status=$('#status'), go=$('#go');
+/* Server endpoint: same-origin on Netlify, or the URL from board-config.js when the page is on GitHub Pages. */
+const ENDPOINT = window.FINANCE_BOARD_ENDPOINT || '/.netlify/functions/board';
+const codeRow=$('#codeRow');
+$('#code').value=store.get('code','');
+$('#codeSave').onclick=()=>{ store.set('code',$('#code').value.trim()); codeRow.classList.remove('show'); note.className='note'; note.textContent='Код сохранён. Задай вопрос ещё раз.' };
+async function stream(body, onText, signal){
+  const res=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
+  if(!res.ok){ let code='upstream'; try{ code=(await res.json()).error||code }catch(e){} const err=new Error(code); err.code=code; throw err }
+  if(!res.body){ const t=await res.text(); onText({text:t}); return {text:t} }
+  const rd=res.body.getReader(), dec=new TextDecoder(); let text='';
+  for(;;){ const {done,value}=await rd.read(); if(done) break; text+=dec.decode(value,{stream:true}); onText({text}) }
+  text+=dec.decode(); onText({text}); return {text};
+}
+function setBusy(b){ busy=b; go.textContent=b?'Стоп':'Объяснить'; go.classList.toggle('stop',b); status.textContent=b?'рисует…':'готов'; renderNav() }
+
+async function ask(question, shown){
+  if(busy) return;
+  note.className='note'; note.textContent='';
+  const lang=$('#lang').value;
+  narr.replaceChildren(); lastP=null;
+  const qp=document.createElement('p'); qp.className='q'; qp.textContent=shown||question; narr.appendChild(qp);
+  boards=[[]]; cur=0; svg.replaceChildren(); timeline=null; seed=7; renderNav();
+  setBusy(true); ctrl=new AbortController();
+  let done=0, queue=[], drawing=null, full='', ended=false;
+  const pump=async()=>{ while(queue.length){ const l=queue.shift();
+      if(/^CLEAR\b/i.test(l)){ if(boards[cur].length){ await wait(1200); boards.push([]); cur=boards.length-1; renderNav() } svg.replaceChildren(); timeline=null; continue }
+      boards[cur].push(l); try{ await cmd(l) }catch(e){} } drawing=null };
+  const feed=text=>{ const lines=text.split('\n'); const upto=ended?lines.length:lines.length-1;
+      for(;done<upto;done++){ const l=lines[done].trim().replace(/^[-*`]+\s*/,''); if(/^[A-Z]+(\||$)/.test(l)) queue.push(l) }
+      if(!drawing&&queue.length) drawing=pump() };
+  try{
+    status.textContent='думает…';
+    const r=await stream({question,language:lang,depth:$('#depth').value,history:history.slice(-4),code:store.get('code','')},({text})=>{ full=text; status.textContent='рисует…'; feed(text) },ctrl.signal);
+    full=r.text||full; ended=true; feed(full);
+    while(drawing) await drawing;
+    history.push({role:'user',content:'Earlier question: '+question},{role:'assistant',content:full.slice(0,6000)});
+  }catch(e){
+    ended=true; if(full) feed(full); while(drawing) await drawing;
+    note.className='note err';
+    const c=e?.code;
+    if(c==='access_code'){ codeRow.classList.add('show'); $('#code').focus() }
+    note.textContent=e?.name==='AbortError'?'Остановлено.':c==='access_code'?'Нужен код доступа к ИИ: введи его ниже.':c==='unconfigured'?'ИИ-сервер ещё не настроен: нужен API-ключ в настройках Netlify.':c==='rate_limited'?'Слишком много запросов подряд. Подожди минуту.':e instanceof TypeError?'Нет связи с ИИ-сервером. Проверь интернет или адрес в board-config.js.':'Не получилось получить ответ ('+(c||'ошибка')+'). Попробуй ещё раз.';
+  }finally{ setBusy(false); if(lastP) lastP.classList.remove('now'); store.set('last',{boards,narr:[...narr.querySelectorAll('p')].map(p=>[p.className,p.textContent])}) }
+}
+$('#askForm').onsubmit=e=>{ e.preventDefault(); if(busy){ ctrl?.abort(); return } const q=$('#q').value.trim(); if(q){ ask(q); } };
+$('#q').addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){ e.preventDefault(); $('#askForm').requestSubmit() } });
+const QUICK=['Объясни DuPont на картинке','Как считать EFN по шагам','Аннуитет vs перпетуитет на временной шкале','Почему цена облигации падает, когда растёт YTM','Модель роста дивидендов и непостоянный рост','Что из глав 3, 4, 6, 7, 8 чаще всего бывает на экзамене?'];
+$('#quick').innerHTML=QUICK.map(q=>`<button class="chip" type="button">${esc(q)}</button>`).join('');
+$('#quick').onclick=e=>{ const b=e.target.closest('.chip'); if(b) ask(b.textContent) };
+$('#lang').value=store.get('lang','ru'); $('#lang').onchange=()=>store.set('lang',$('#lang').value);
+
+/* restore last session or draw a welcome board */
+const WELCOME=['TITLE|Финал 21 декабря · главы 3, 4, 6, 7, 8','ICON|120|190|doc|Отчётность (3)|42|black','ICON|300|190|chart|Рост, EFN (4)|42|blue','ICON|480|190|clock|Деньги и время (6)|42|green','ICON|660|190|bank|Облигации (7)|42|orange','ICON|840|190|factory|Акции (8)|42|red','TIMELINE|90|400|820|3|сегодня,,,год 3','CF|0|-100|−$100|red|45','CF|1|40|+$40|green|60','CF|2|40|+$40|green|60','CF|3|50|+$50|green|70','TEXT|90|578|Спроси что угодно — объясню на этой доске и нарисую по шагам.|28|blue|820'];
+const last=store.get('last',null);
+if(last&&last.boards?.length&&last.boards[0].length){ boards=last.boards; narr.replaceChildren(); for(const [c,t] of last.narr||[]){const p=document.createElement('p');p.className=c==='q'?'q':'';p.textContent=t;narr.appendChild(p)} drawBoard(boards.length-1,false) }
+else { boards=[WELCOME]; drawBoard(0,true) }
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  for(const t of ['topics','practice','sheet','plan']) $('#p-'+t).hidden=t!==b.dataset.tab;
+});
+const toBoard=(q,shown)=>{ window.scrollTo({top:0,behavior:reduce?'auto':'smooth'}); ask(q,shown) };
+
+/* topics */
+let chSel=store.get('ch',3);
+function renderTopics(){
+  const c=CH.find(x=>x.n===chSel)||CH[0];
+  $('#p-topics').innerHTML=`<div class="chs">${CH.map(x=>`<button data-ch="${x.n}" aria-pressed="${x.n===c.n}">Глава ${x.n}<small>${esc(x.en)}</small></button>`).join('')}</div>
+  <div class="chhead"><h2>Глава ${c.n}. ${esc(c.t)}</h2><span class="status">${esc(c.en)} · ${esc(c.pp)}</span></div>
+  <div class="grid2"><div class="card">${c.secs.map((s,i)=>`<div class="sec"><div class="row"><h4>${esc(s[0])} ${esc(s[1])} <span>${esc(s[2])}</span></h4><button class="mini" data-sec="${i}">На доске</button></div><p>${esc(s[3])}</p></div>`).join('')}</div>
+  <div style="display:grid;gap:16px;align-content:start"><div class="card"><h3>Формулы</h3>${c.f.map(f=>`<div class="f">${esc(f)}</div>`).join('')}</div>
+  <div class="card ex"><h3>Примеры из книги</h3>${c.ex.map(e=>`<p>${esc(e)}</p>`).join('')}<button class="mini" data-ex="1">Разобрать пример на доске</button></div>
+  <div class="card"><h3>Ловушки на экзамене</h3><ul class="trap">${c.traps.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div></div></div>`;
+}
+$('#p-topics').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return; const c=CH.find(x=>x.n===chSel);
+  if(b.dataset.ch){ chSel=+b.dataset.ch; store.set('ch',chSel); renderTopics() }
+  else if(b.dataset.sec){ const s=c.secs[+b.dataset.sec]; toBoard(`Explain section ${s[0]} "${s[2]}" of chapter ${c.n} (${c.en}) from scratch with a living picture, then one small worked example with numbers and the main exam trap.`,`Глава ${c.n}, ${s[0]} ${s[1]}`) }
+  else if(b.dataset.ex){ toBoard(`Walk me through the book examples of chapter ${c.n} (${c.en}) step by step on the board: ${c.ex.join(' ')}`,`Глава ${c.n}: разбор примеров из книги`) }
+};
+renderTopics();
+
+/* practice */
+let qFilter=0; const solved=store.get('solved',{});
+function renderPractice(){
+  const list=QS.map((q,i)=>({...q,i})).filter(q=>!qFilter||q.c===qFilter);
+  const per=CH.map(c=>{const all=QS.filter(q=>q.c===c.n).length,ok=QS.filter((q,i)=>q.c===c.n&&solved[i]).length;return `<div class="card" style="padding:10px 14px"><b>Гл. ${c.n}</b> <span class="status">${ok} из ${all}</span><div class="bar"><i style="width:${all?ok/all*100:0}%"></i></div></div>`}).join('');
+  $('#p-practice').innerHTML=`<div class="qs" style="margin-bottom:16px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${per}</div>
+  <div class="toolbar"><div class="chs" style="margin:0"><button data-f="0" aria-pressed="${!qFilter}">Все</button>${CH.map(c=>`<button data-f="${c.n}" aria-pressed="${qFilter===c.n}">Гл. ${c.n}</button>`).join('')}</div>
+  <button class="mini" data-ai="1">Новая задача от ИИ в стиле экзамена</button></div>
+  <div id="aiq"></div>
+  <div class="qs">${list.map(q=>`<div class="card qc ${solved[q.i]?'done':''}" data-i="${q.i}"><span class="tag">Глава ${q.c}${q.u?' · ответ в '+esc(q.u):''}</span><div>${esc(q.q)}</div>
+   ${q.ch?q.ch.map((o,j)=>`<button class="choice" data-j="${j}">${esc(o)}</button>`).join(''):`<div class="ans"><input inputmode="decimal" aria-label="Ответ" id="a${q.i}" placeholder="ответ"><button class="mini" data-chk="1">Проверить</button></div>`}
+   <div class="res"></div><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" data-show="1">Решение</button><button class="mini" data-draw="1">Разобрать на доске</button></div><div class="sol" hidden>${esc(q.s)}</div></div>`).join('')}</div>`;
+}
+const parseNum=v=>parseFloat(String(v).replace(/\s|\$|%|,/g,'').replace(/−/g,'-'));
+function mark(card,ok,msg){ const r=card.querySelector('.res'); r.className='res '+(ok?'ok':'no'); r.textContent=msg }
+$('#p-practice').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.f!=null){ qFilter=+b.dataset.f; renderPractice(); return }
+  if(b.dataset.ai){ aiTask(); return }
+  const card=b.closest('.qc'); if(!card) return;
+  if(card.id==='aicard'){ aiCard(b,card); return }
+  const i=+card.dataset.i, q=QS[i];
+  if(b.dataset.j!=null){ const ok=+b.dataset.j===q.a; b.classList.add(ok?'ok':'no'); if(ok){solved[i]=1;store.set('solved',solved)} mark(card,ok,ok?'Верно.':'Неверно, попробуй ещё.'); if(ok) card.classList.add('done') }
+  else if(b.dataset.chk){ const v=parseNum(card.querySelector('input').value); if(!isFinite(v)){ mark(card,false,'Введи число.'); return }
+    const ok2=Math.abs(v-q.a)<=q.tol||(q.u==='%'&&Math.abs(v*100-q.a)<=q.tol);
+    if(ok2){solved[i]=1;store.set('solved',solved);card.classList.add('done')} mark(card,ok2,ok2?'Верно: '+q.a+' '+q.u:'Пока нет. Проверь шаги или открой решение.') }
+  else if(b.dataset.show){ const s=card.querySelector('.sol'); s.hidden=!s.hidden }
+  else if(b.dataset.draw){ toBoard(`Solve this exam problem step by step on the board, drawing the situation (timeline / statements / coins) and showing every calculation. Problem: ${q.q}${q.ch?' Options: '+q.ch.join('; '):''} The book answer is: ${q.s}`,'Разбор: '+q.q) }
+};
+$('#p-practice').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('input')){ e.preventDefault(); e.target.closest('.ans').querySelector('button').click() } });
+let aiQ=null;
+async function aiTask(){
+  const box=$('#aiq');
+  box.innerHTML='<div class="card"><p class="status">ИИ составляет задачу…</p></div>';
+  const chs=qFilter?[qFilter]:[3,4,6,7,8]; const c=chs[Math.floor(Math.random()*chs.length)]; const ch=CH.find(x=>x.n===c);
+  try{
+    const r=await stream({mode:'task',chapter:c,language:$('#lang').value,code:store.get('code','')},()=>{}); const v=JSON.parse((r.text.match(/\{[\s\S]*\}/)||['{}'])[0]);
+    if(!v||typeof v.problem!=='string'||!isFinite(+v.answer)) throw new Error('bad');
+    aiQ={c,q:v.problem,a:+v.answer,u:String(v.unit||''),tol:Math.max(+v.tolerance||0,Math.abs(+v.answer)*0.005),s:String(v.solution||'')};
+    box.innerHTML=`<div class="card qc" id="aicard" style="margin-bottom:16px;border-color:var(--accent)"><span class="tag">Новая задача от ИИ · глава ${c}${aiQ.u?' · ответ в '+esc(aiQ.u):''}</span><div>${esc(aiQ.q)}</div><div class="ans"><input inputmode="decimal" aria-label="Ответ" placeholder="ответ"><button class="mini" data-chk="1">Проверить</button></div><div class="res"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" data-show="1">Решение</button><button class="mini" data-draw="1">Разобрать на доске</button><button class="mini" data-ai="1">Ещё задачу</button></div><div class="sol" hidden>${esc(aiQ.s)}</div></div>`;
+  }catch(e){ if(e?.code==='access_code') codeRow.classList.add('show'); box.innerHTML=`<p class="note err">${e?.code==='access_code'?'Нужен код доступа к ИИ (поле под чатом вверху).':e?.code==='unconfigured'?'ИИ-сервер ещё не настроен.':e?.code==='rate_limited'?'Слишком много запросов. Подожди минуту.':'Не удалось составить задачу. Нажми ещё раз.'}</p>` }
+}
+function aiCard(b,card){
+  if(!aiQ) return;
+  if(b.dataset.chk){ const v=parseNum(card.querySelector('input').value); const ok=isFinite(v)&&(Math.abs(v-aiQ.a)<=aiQ.tol||(aiQ.u==='%'&&Math.abs(v*100-aiQ.a)<=aiQ.tol)); mark(card,ok,!isFinite(v)?'Введи число.':ok?'Верно: '+aiQ.a+' '+aiQ.u:'Пока нет. Попробуй ещё или разбери на доске.') }
+  else if(b.dataset.show){ const s=card.querySelector('.sol'); s.hidden=!s.hidden }
+  else if(b.dataset.draw){ toBoard(`Solve this exam problem step by step on the board with a picture and all calculations. Problem: ${aiQ.q} Reference solution: ${aiQ.s}. Reference answer: ${aiQ.a} ${aiQ.u}. If the reference is wrong, say so and correct it.`,'Разбор: '+aiQ.q) }
+}
+renderPractice();
+
+/* cheat sheet */
+const sheetText=()=>CH.map(c=>`CH ${c.n} ${c.en.toUpperCase()}\n`+c.f.join('\n')+'\nTraps: '+c.traps.join(' ')).join('\n\n');
+$('#p-sheet').innerHTML=`<div class="toolbar"><p style="margin:0;flex:1 1 320px">Все формулы финала на одном листе: перепиши или распечатай на A4 с двух сторон. Сторона 1 — главы 3, 4, 6; сторона 2 — главы 7, 8 и ловушки.</p><button class="mini" id="copy">Скопировать текст шпаргалки</button></div>
+<div class="sheet">${CH.map(c=>`<div class="card"><h3>Гл. ${c.n} · ${esc(c.en)}</h3>${c.f.map(f=>`<div class="f">${esc(f)}</div>`).join('')}<p class="note" style="margin-top:8px">${esc(c.traps.slice(0,2).join(' '))}</p></div>`).join('')}
+<div class="card"><h3>Перевод периодов</h3><div class="f">Месячно: r/12, t×12   Квартал: r/4, t×4
+Полугодие: r/2, t×2   EAR → сравнение ставок
+Знак: inflow +, outflow −  (как в калькуляторе)</div></div></div>`;
+$('#copy').onclick=async e=>{ try{ await navigator.clipboard.writeText(sheetText()); e.target.textContent='Скопировано' }catch(_){ e.target.textContent='Не удалось скопировать' } };
+
+/* plan */
+const planDone=store.get('plan',{});
+function renderPlan(){
+  $('#p-plan').innerHTML=`<p class="note" style="margin:0 0 14px">Отмечай выполненные дни — отметки хранятся в этом браузере.</p><div class="plan">${PLAN.map(([d,t,k])=>{const dt=parseDay(d),n=daysTo(d);
+    return `<label class="day ${k==='big'?'big':''} ${n===0?'today':''} ${n<0?'past':''}"><span class="d">${esc(dm(dt))}<small>${esc(wd(dt))}${n===0?' · сегодня':''}</small></span><span>${esc(t)}</span><input type="checkbox" data-d="${d}" ${planDone[d]?'checked':''}></label>`}).join('')}</div>`;
+}
+$('#p-plan').onchange=e=>{ const d=e.target.dataset.d; if(d){ planDone[d]=e.target.checked; store.set('plan',planDone) } };
+renderPlan();
+renderNav();
+}
+</script>
+</body>
+</html>

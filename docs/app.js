@@ -100,7 +100,7 @@
         || (route.page === 'quiz' && route.mode && isFinal(route.group));
       const active = finalRoute ? page === 'final' : route.page === page || (page === 'topics' && route.page === 'topic');
       return `<a href="#/${page}"${active ? ' aria-current="page"' : ''}>${esc(label)}</a>`;
-    }).join('');
+    }).join('') + `<a href="board.html">${esc(local(['Final · AI board', 'Финал · ИИ-доска', '기말 · AI 칠판', 'Final · AI doska']))}</a>`;
     $('languages').innerHTML = localeCodes.map((code, i) =>
       `<button type="button" data-lang="${i}" aria-label="${esc(localeNames[i])}" aria-pressed="${language === i}">${code.toUpperCase()}</button>`
     ).join('');
