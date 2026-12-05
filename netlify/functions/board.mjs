@@ -48,9 +48,13 @@ function taskPrompt(chapter, lang) {
   return `Write ONE new numeric exam problem for chapter ${ch.n} (${ch.en}) of a corporate finance course taught from Berk & DeMarzo, Corporate Finance (worked examples for chapters 7–8 also from Ross, Fundamentals of Corporate Finance 12e, ch. 9–10). Topics: ${ch.secs.map(s => s[2]).join(', ')}. Course examples for the style and difficulty: ${ch.ex.join(' ')} Difficulty: a university final. Compute the answer carefully and check it twice. Write the problem and solution in ${LANG[lang]} with English terms in parentheses. Return only JSON, no code fences: {"problem": string, "answer": number (percentages as percent numbers, e.g. 7.5), "unit": "$" | "%" | "times" | "days" | "years", "tolerance": number (absolute), "solution": string (short, step by step, with numbers)}.`;
 }
 
+const EMPTY = { ru: 'ИИ не вернул ответ. Нажми «Объяснить» ещё раз.', en: 'The AI returned no answer. Press Explain again.', uz: 'AI javob qaytarmadi. Yana bir marta bosing.', ko: 'AI가 답하지 않았습니다. 다시 눌러 주세요.' };
+
 // Calls the provider with streaming on and returns a ReadableStream of plain text.
-async function upstream(p, system, messages, maxTokens, signal) {
+// Models that think first (reasoning) spend tokens before the answer, so OpenAI-compatible calls get extra room.
+async function upstream(p, system, messages, maxTokens, signal, lang = 'en') {
   const anthropic = p.kind === 'anthropic';
+  if (!anthropic) maxTokens += 12000;
   const res = await fetch(anthropic ? 'https://api.anthropic.com/v1/messages' : p.url, {
     method: 'POST',
     headers: anthropic
@@ -71,11 +75,16 @@ async function upstream(p, system, messages, maxTokens, signal) {
   const dec = new TextDecoder();
   const enc = new TextEncoder();
   let buf = '';
+  let sent = false;
   return new ReadableStream({
     async pull(controller) {
       for (;;) {
         const { done, value } = await reader.read();
-        if (done) { controller.close(); return; }
+        if (done) {
+          if (!sent) controller.enqueue(enc.encode('SAY|' + (EMPTY[lang] || EMPTY.en) + '\n'));
+          controller.close();
+          return;
+        }
         buf += dec.decode(value, { stream: true });
         let out = '';
         let i;
@@ -93,7 +102,7 @@ async function upstream(p, system, messages, maxTokens, signal) {
             if (piece) out += piece;
           } catch { /* keep-alive or partial event */ }
         }
-        if (out) { controller.enqueue(enc.encode(out)); return; }
+        if (out) { sent = true; controller.enqueue(enc.encode(out)); return; }
       }
     },
     cancel() { reader.cancel().catch(() => {}); },
@@ -138,7 +147,7 @@ export default async function board(request) {
   }
 
   try {
-    const body = await upstream(p, system, messages, maxTokens, AbortSignal.timeout(120000));
+    const body = await upstream(p, system, messages, maxTokens, AbortSignal.timeout(280000), language);
     return new Response(body, { status: 200, headers: { ...cors(request), 'Content-Type': 'text/plain; charset=utf-8' } });
   } catch (e) {
     return json(request, { error: e.status === 429 ? 'rate_limited' : 'upstream' }, 502);

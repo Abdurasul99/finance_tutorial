@@ -254,9 +254,19 @@ function wrapLines(text, size, maxw){
   for(const w of text.split(/\s+/)){ if((line+' '+w).trim().length>per && line){out.push(line);line=w}else line=(line+' '+w).trim() }
   if(line) out.push(line); return out;
 }
+/* collision avoidance: every written label is remembered; free TEXT and FORMULA move down to the nearest empty row */
+let placed=[];
+const hit=(a,b)=>a.x1<b.x2&&b.x1<a.x2&&a.y1<b.y2&&b.y1<a.y2;
+function room(x1,y1,w,h){ let dy=0; for(let k=0;k<14;k++){ const r={x1,y1:y1+dy,x2:x1+w,y2:y1+dy+h}; const o=placed.find(q=>hit(r,q)); if(!o) return dy; dy=o.y2-y1+4; if(y1+dy+h>598) return 0 } return 0 }
+const claim=(x1,y1,w,h)=>placed.push({x1,y1,x2:x1+w,y2:y1+h});
 async function write(x,y,text,size,c,opt={}){
   size = num(size,26,12,60);
   const lines = wrapLines(String(text||''), size, opt.maxw ? num(opt.maxw,0,40,1000) : Math.max(120, 985 - x));
+  { const bw=Math.max(...lines.map(l=>l.length))*size*(opt.mono?0.62:0.45), bh=size*1.12*(lines.length-1)+size*1.1;
+    if(opt.anchor==='middle'&&!opt.parent) x=Math.max(8+bw/2,Math.min(992-bw/2,x));
+    const bx=opt.anchor==='middle'?x-bw/2:x;
+    if(opt.avoid) y+=room(bx,y-size*0.85,bw,bh);
+    if(!opt.nomark) claim(bx,y-size*0.85,bw,bh); }
   const t = el('text',{x,y,fill:c,'font-size':size,'text-anchor':opt.anchor||'start',class:opt.mono?'mono':''},opt.parent);
   for(let i=0;i<lines.length;i++){
     const sp = el('tspan',{x,dy:i?size*1.12:0},t);
@@ -280,17 +290,17 @@ const ICONS = {
 async function cmd(line){
   const p = line.split('|').map(s=>s.trim()); const k = p[0].toUpperCase();
   switch(k){
-   case 'CLEAR': svg.replaceChildren(); timeline=null; return;
-   case 'TITLE': { await write(30,52,p[1],34,col('blue'),{maxw:900}); await stroke(wob(30,64,Math.min(960,30+String(p[1]||'').length*15),66),col('blue'),2.5); return; }
+   case 'CLEAR': svg.replaceChildren(); timeline=null; placed=[]; return;
+   case 'TITLE': { const tx=String(p[1]||''),ts=Math.max(18,Math.min(34,Math.floor(930/(Math.max(1,tx.length)*0.47)))); await write(30,52,tx,ts,col('blue'),{maxw:2000}); await stroke(wob(30,64,Math.min(960,30+tx.length*ts*0.45),66),col('blue'),2.5); return; }
    case 'SAY': return say(p.slice(1).join('|'));
-   case 'TEXT': return write(X(p[1]),Y(p[2]),p[3],p[4],col(p[5]),{maxw:p[6]});
-   case 'FORMULA': { const x=X(p[1]),y=Y(p[2]),t=p[3]||'',s=num(p[4],22,14,40);
-      const g=el('g',{});const w=Math.min(1000-x-10,t.length*s*0.62+28);
-      await stroke(wob(x-10,y-s-8,x+w,y-s-6)+wob(x+w,y-s-6,x+w,y+12)+wob(x+w,y+12,x-10,y+12)+wob(x-10,y+12,x-10,y-s-8),col(p[5]||'blue'),2,{parent:g});
-      return write(x+4,y,t,s,col(p[5]||'black'),{mono:true,maxw:2000,parent:g}); }
+   case 'TEXT': return write(X(p[1]),Y(p[2]),p[3],p[4],col(p[5]),{maxw:p[6],avoid:true});
+   case 'FORMULA': { const x=Math.min(X(p[1]),900),y=Y(p[2]),t=p[3]||'',s=Math.max(11,Math.min(num(p[4],22,14,40),(975-x-28)/(Math.max(1,t.length)*0.62)));
+      const g=el('g',{});const w=Math.min(1000-x-10,t.length*s*0.62+28); const fy=y+room(x-10,y-s-8,w+10,s+20); claim(x-10,fy-s-8,w+10,s+20);
+      await stroke(wob(x-10,fy-s-8,x+w,fy-s-6)+wob(x+w,fy-s-6,x+w,fy+12)+wob(x+w,fy+12,x-10,fy+12)+wob(x-10,fy+12,x-10,fy-s-8),col(p[5]||'blue'),2,{parent:g});
+      return write(x+4,fy,t,s,col(p[5]||'black'),{mono:true,maxw:2000,parent:g,nomark:true}); }
    case 'BOX': { const x=X(p[1]),y=Y(p[2]),w=num(p[3],160,10,1000),h=num(p[4],70,10,600),c=col(p[6]);
       await stroke(wob(x,y,x+w,y)+wob(x+w,y,x+w,y+h)+wob(x+w,y+h,x,y+h)+wob(x,y+h,x,y),c,3);
-      if(p[5]) await write(x+w/2,y+h/2+9,p[5],Math.min(26,num(p[7],24,12,40)),c,{anchor:'middle',maxw:w-10}); return; }
+      if(p[5]){ const ls=Math.min(26,num(p[7],24,12,40)); await write(x+w/2,h>ls*2.6?y+ls+4:y+h/2+9,p[5],ls,c,{anchor:'middle',maxw:w-10}) } return; }
    case 'CIRCLE': { const x=X(p[1]),y=Y(p[2]),r=num(p[3],40,5,300),c=col(p[5]);
       await stroke(circ(x,y,r),c,3);
       if(p[4]) await write(x,y+9,p[4],24,c,{anchor:'middle',maxw:r*2}); return; }
@@ -308,8 +318,8 @@ async function cmd(line){
         if(n<=12||i%Math.ceil(n/12)===0||i===n){await write(tx,y+32,labs[i]||String(i),20,col('black'),{anchor:'middle',maxw:2000})}}
       return; }
    case 'CF': { if(!timeline) return; const t=num(p[1],0,0,timeline.n),a=parseFloat(String(p[2]).replace(/[^0-9.\-]/g,''))||0;
-      const tx=timeline.x+timeline.w*t/timeline.n,up=a>=0,c=col(p[4]||(up?'green':'red')),L=num(p[5],80,30,220),y0=timeline.y+(up?-12:44),y1=up?y0-L:y0+L;
-      await stroke(wob(tx,y0,tx,y1),c,3.5);
+      const tx=timeline.x+timeline.w*t/timeline.n,up=a>=0,c=col(p[4]||(up?'green':'red')),y0=timeline.y+(up?-12:44),L=Math.max(20,Math.min(num(p[5],80,30,220),up?y0-110:560-y0)),y1=up?y0-L:y0+L;
+      claim(tx-10,Math.min(y0,y1),20,Math.abs(y1-y0)); await stroke(wob(tx,y0,tx,y1),c,3.5);
       await stroke(`M${tx-9} ${y1+(up?12:-12)} L${tx} ${y1} L${tx+9} ${y1+(up?12:-12)}`,c,3.5);
       await write(tx,up?y1-10:y1+26,p[3]||p[2],22,c,{anchor:'middle',maxw:2000}); return; }
    case 'COINS': { const x=X(p[1]),y=Y(p[2]),n=Math.round(num(p[3],3,1,14)),c=col(p[5]||'orange');
@@ -324,9 +334,9 @@ async function cmd(line){
       const cols=Math.max(...rows.map(r=>r.length));
       for(let r=0;r<=rows.length;r++) await stroke(wob(x,y+r*rh,x+cols*cw,y+r*rh),c,r===1?3:1.6);
       for(let i=0;i<=cols;i++) el('path',{d:`M${x+i*cw} ${y} L${x+i*cw} ${y+rows.length*rh}`,stroke:c,'stroke-width':1.6});
-      for(let r=0;r<rows.length;r++)for(let i=0;i<rows[r].length;i++) await write(x+i*cw+8,y+r*rh+25,rows[r][i],r===0?22:21,r===0?col('blue'):c,{maxw:2000});
+      for(let r=0;r<rows.length;r++)for(let i=0;i<rows[r].length;i++){ const cell=String(rows[r][i]||'').trim(),fs=Math.max(12,Math.min(r===0?22:21,(cw-14)/(Math.max(1,cell.length)*0.47))); await write(x+i*cw+8,y+r*rh+25,cell,fs,r===0?col('blue'):c,{maxw:2000}) }
       return; }
-   case 'ICON': { const kind=(p[3]||'doc').toLowerCase(),f=ICONS[kind]||ICONS.doc,x=X(p[1]),y=Y(p[2]),s=num(p[5],40,15,120),c=col(p[6]);
+   case 'ICON': { const kind=(p[3]||'doc').toLowerCase(),f=ICONS[kind]||ICONS.doc,s=num(p[5],40,15,120),x=Math.max(s+8,Math.min(992-s,X(p[1]))),y=Math.max(s+75,Math.min(590-s,Y(p[2]))),c=col(p[6]); claim(x-s,y-s,2*s,2*s);
       await stroke(f(x,y,s).join(' '),c,3);
       if(p[4]) await write(x,y+s+28,p[4],22,c,{anchor:'middle',maxw:260}); return; }
    case 'CHECK': { const x=X(p[1]),y=Y(p[2]); await stroke(`M${x-14} ${y} L${x-3} ${y+14} L${x+20} ${y-18}`,col('green'),5); return; }
@@ -339,7 +349,7 @@ async function cmd(line){
 let boards=[[]], cur=0, narrOf=[[]];
 function renderNav(){ $('#pageno').textContent=(cur+1)+' / '+boards.length; $('#prev').disabled=cur===0||busy; $('#next').disabled=cur>=boards.length-1||busy; $('#replay').disabled=busy||!boards[cur].length }
 async function drawBoard(i, animated){
-  cur=i; const old=speed; speed=animated?1:0; svg.replaceChildren(); timeline=null; seed=7+i;
+  cur=i; const old=speed; speed=animated?1:0; svg.replaceChildren(); timeline=null; placed=[]; seed=7+i;
   for(const l of boards[i]) if(!/^SAY\b/i.test(l)) await cmd(l);
   speed=old; renderNav();
 }
@@ -360,7 +370,7 @@ function say(text){
 let busy=false, ctrl=null, history=[];
 const note=$('#note'), status=$('#status'), go=$('#go');
 /* Server endpoint: same-origin on Netlify, or the URL from board-config.js when the page is on GitHub Pages. */
-const ENDPOINT = window.FINANCE_BOARD_ENDPOINT || (/netlify\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? '/.netlify/functions/board' : '');
+const ENDPOINT = window.FINANCE_BOARD_ENDPOINT || (/vercel\.app$/.test(location.hostname) ? '/api/board' : /netlify\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) ? '/.netlify/functions/board' : '');
 const codeRow=$('#codeRow');
 $('#code').value=store.get('code','');
 $('#codeSave').onclick=()=>{ store.set('code',$('#code').value.trim()); codeRow.classList.remove('show'); note.className='note'; note.textContent=tt('Код сохранён. Задай вопрос ещё раз.','Code saved. Ask your question again.') };
@@ -382,11 +392,11 @@ async function ask(question, shown){
   narr.replaceChildren(); lastP=null;
   const qp=document.createElement('p'); qp.className='q'; qp.textContent=shown||question; narr.appendChild(qp);
   const prevBoards=boards, prevCur=cur;
-  boards=[[]]; cur=0; svg.replaceChildren(); timeline=null; seed=7; renderNav();
+  boards=[[]]; cur=0; svg.replaceChildren(); timeline=null; placed=[]; seed=7; renderNav();
   setBusy(true); ctrl=new AbortController();
   let done=0, queue=[], drawing=null, full='', ended=false;
   const pump=async()=>{ while(queue.length){ const l=queue.shift();
-      if(/^CLEAR\b/i.test(l)){ if(boards[cur].length){ await wait(1200); boards.push([]); cur=boards.length-1; renderNav() } svg.replaceChildren(); timeline=null; continue }
+      if(/^CLEAR\b/i.test(l)){ if(boards[cur].length){ await wait(1200); boards.push([]); cur=boards.length-1; renderNav() } svg.replaceChildren(); timeline=null; placed=[]; continue }
       boards[cur].push(l); try{ await cmd(l) }catch(e){} } drawing=null };
   const feed=text=>{ const lines=text.split('\n'); const upto=ended?lines.length:lines.length-1;
       for(;done<upto;done++){ const l=lines[done].trim().replace(/^[-*`]+\s*/,''); if(/^[A-Z]+(\||$)/.test(l)) queue.push(l) }

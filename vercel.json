@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/board.mjs": { "maxDuration": 300 }
+  }
+}
