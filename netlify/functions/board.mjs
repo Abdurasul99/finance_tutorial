@@ -5,6 +5,7 @@
 //   One provider key:
 //     ANTHROPIC_API_KEY            Claude (recommended); model: BOARD_MODEL or claude-sonnet-5-5
 //     CLODEX_API_KEY               Clodex, OpenAI-compatible; model: BOARD_MODEL or CLODEX_TUTOR_MODEL
+//                                  CLODEX_REASONING (low by default: first line in ~3 s instead of ~15 s; none / medium / high also work)
 //     OPENAI_API_KEY               OpenAI; model: BOARD_MODEL or gpt-4.1-mini
 //     GROQ_API_KEY                 Groq (has a free tier), OpenAI-compatible; model: BOARD_MODEL or llama-3.3-70b-versatile
 //   TUTOR_ACCESS_CODE              code students type on the page (same one as the problem board)
@@ -37,7 +38,7 @@ function codeOk(given, expected) {
 function provider() {
   const e = process.env;
   if (e.ANTHROPIC_API_KEY?.trim()) return { kind: 'anthropic', key: e.ANTHROPIC_API_KEY.trim(), model: e.BOARD_MODEL || 'claude-sonnet-5-5' };
-  if (e.CLODEX_API_KEY?.trim()) return { kind: 'openai', url: 'https://clodex.xyz/v1/chat/completions', key: e.CLODEX_API_KEY.trim(), model: e.BOARD_MODEL || e.CLODEX_TUTOR_MODEL };
+  if (e.CLODEX_API_KEY?.trim()) return { kind: 'openai', url: 'https://clodex.xyz/v1/chat/completions', key: e.CLODEX_API_KEY.trim(), model: e.BOARD_MODEL || e.CLODEX_TUTOR_MODEL, extra: { reasoning_effort: e.CLODEX_REASONING || 'low' } };
   if (e.OPENAI_API_KEY?.trim()) return { kind: 'openai', url: 'https://api.openai.com/v1/chat/completions', key: e.OPENAI_API_KEY.trim(), model: e.BOARD_MODEL || 'gpt-4.1-mini' };
   if (e.GROQ_API_KEY?.trim()) return { kind: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions', key: e.GROQ_API_KEY.trim(), model: e.BOARD_MODEL || 'llama-3.3-70b-versatile' };
   return null;
@@ -62,7 +63,7 @@ async function upstream(p, system, messages, maxTokens, signal, lang = 'en') {
       : { Authorization: 'Bearer ' + p.key, 'Content-Type': 'application/json' },
     body: JSON.stringify(anthropic
       ? { model: p.model, max_tokens: maxTokens, system, messages, stream: true }
-      : { model: p.model, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, ...messages], stream: true }),
+      : { model: p.model, max_tokens: maxTokens, messages: [{ role: 'system', content: system }, ...messages], stream: true, ...(p.extra || {}) }),
     redirect: 'error',
     signal,
   });

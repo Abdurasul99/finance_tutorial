@@ -152,6 +152,13 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 .canvas svg text{font-family:'Google Sans',system-ui,sans-serif}
 .canvas svg .mono{font-family:'Google Sans Code',ui-monospace,Menlo,monospace}
 .canvas svg .stepcard.cur>rect.card{stroke:var(--primary);stroke-width:2}
+.canvas svg .pen{fill:var(--primary);filter:drop-shadow(0 0 5px var(--primary));opacity:0;transition:opacity .3s}
+.canvas svg .skel rect{fill:url(#shim)}
+.canvas svg .skel .sk2{fill:var(--s1);stroke:var(--line)}
+.canvas svg .skel{transition:opacity .35s}
+.canvas svg .skt{fill:var(--primary);font-weight:500}
+.canvas svg .skstar{fill:var(--primary);transform-box:fill-box;transform-origin:center;animation:skspin 2.4s linear infinite}
+@keyframes skspin{to{transform:rotate(360deg)}}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ctrl .sp{flex:1}
 .prog{font-size:13px;color:var(--mute);font-weight:500;padding:0 6px;white-space:nowrap}
@@ -286,7 +293,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" style="fill:var(--dot)"/></pattern></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="shim" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="360" y2="0"><stop offset="0" style="stop-color:var(--s2)"/><stop offset=".5" style="stop-color:var(--s3)"/><stop offset="1" style="stop-color:var(--s2)"/><animateTransform attributeName="gradientTransform" type="translate" from="-360 0" to="1000 0" dur="1.5s" repeatCount="indefinite"/></linearGradient><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" style="fill:var(--dot)"/></pattern></defs></svg>
 <div class="app">
   <nav class="rail" aria-label="Sections">
     <div class="logo"><span class="ms fi">school</span></div>
@@ -409,13 +416,21 @@ const SX=505, SW=465; /* solution column */
 function makeBoard(svg){
   const B={say:null}; let ctx=null;
   function fresh(anim){ if(ctx) ctx.dead=true; svg.replaceChildren(); mk('rect',{x:0,y:0,width:1000,height:600,fill:'url(#dots)'},svg);
-    ctx={layer:mk('g',{},svg),anim:!!anim&&!reduce,tl:null,placed:[],sy:84,steps:0,dead:false,last:null}; return ctx }
+    ctx={layer:mk('g',{},svg),anim:!!anim&&!reduce,tl:null,placed:[],sy:84,steps:0,dead:false,last:null,skel:null}; ctx.pen=mk('circle',{class:'pen',r:5.5,cx:0,cy:0},svg); return ctx }
   const live=c=>c.anim&&!c.dead;
   const wait=(c,ms)=>live(c)?new Promise(r=>setTimeout(r,ms)):Promise.resolve();
   function appear(c,node,ms=300){ if(!live(c)) return Promise.resolve(); node.style.opacity=0; node.style.transform='translateY(6px)'; node.getBoundingClientRect(); node.style.transition=`opacity ${ms}ms ease, transform ${ms}ms ease`; node.style.opacity=1; node.style.transform='none'; return wait(c,ms*.7) }
+  /* the glowing pen that shows where the AI is drawing right now */
+  function pen(c,x,y,ms=0){ if(!live(c)||!c.pen) return; const P=c.pen; P.style.transition=ms?`transform ${ms}ms ease-out, opacity .3s`:'opacity .3s'; P.style.transform=`translate(${x}px,${y}px)`; P.style.opacity=1 }
+  function penFrom(c,x,y){ if(!live(c)||!c.pen) return; c.pen.style.transition='opacity .3s'; c.pen.style.transform=`translate(${x}px,${y}px)`; c.pen.getBoundingClientRect() }
+  /* type a text node (text or tspan) letter by letter */
+  async function type(c,node,str){ if(!live(c)){ node.textContent=str; return } const n=[...str], total=Math.min(650,Math.max(120,n.length*16)), steps=Math.max(1,Math.round(total/16));
+    for(let k=1;k<=steps;k++){ if(c.dead){ node.textContent=str; return } node.textContent=n.slice(0,Math.round(n.length*k/steps)).join('');
+      try{ const b=node.getBBox(); pen(c,b.x+b.width+5,b.y+b.height*.55) }catch(e){} await new Promise(r=>setTimeout(r,16)) } }
+  async function typeAll(c,t){ const kids=[...t.querySelectorAll('tspan')]; const nodes=kids.length?kids:[t]; const txt=nodes.map(n=>n.textContent); if(!live(c)) return; nodes.forEach(n=>n.textContent=''); for(let i=0;i<nodes.length;i++) await type(c,nodes[i],txt[i]) }
   async function line(c,d,color,w=2,parent){ const p=mk('path',{d,fill:'none',stroke:color,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round'},parent||c.layer);
     if(!live(c)) return p; const L=p.getTotalLength?p.getTotalLength():200; p.style.strokeDasharray=L; p.style.strokeDashoffset=L; p.getBoundingClientRect();
-    const ms=Math.max(160,Math.min(650,L*1.4)); p.style.transition=`stroke-dashoffset ${ms}ms ease-out`; p.style.strokeDashoffset=0; await wait(c,ms); return p }
+    const ms=Math.max(160,Math.min(650,L*1.4)); try{ const a=p.getPointAtLength(0), b=p.getPointAtLength(L); penFrom(c,a.x,a.y); pen(c,b.x,b.y,ms) }catch(e){} p.style.transition=`stroke-dashoffset ${ms}ms ease-out`; p.style.strokeDashoffset=0; await wait(c,ms); return p }
   const hit=(a,b)=>a.x1<b.x2&&b.x1<a.x2&&a.y1<b.y2&&b.y1<a.y2;
   function room(c,x1,y1,w,h){ let dy=0; for(let k=0;k<14;k++){ const r={x1,y1:y1+dy,x2:x1+w,y2:y1+dy+h}; const o=c.placed.find(q=>hit(r,q)); if(!o) return dy; dy=o.y2-y1+4; if(y1+dy+h>598) return 0 } return 0 }
   const claim=(c,x1,y1,w,h)=>c.placed.push({x1,y1,x2:x1+w,y2:y1+h});
@@ -451,10 +466,10 @@ function makeBoard(svg){
     const p=String(raw).split('|').map(s=>s.trim()); const k=p[0].toUpperCase();
     switch(k){
      case 'CLEAR': return;
-     case 'TITLE': { const s=p[1]||''; let size=28; while(size>16&&tw(s,size,500)>930) size--; const t=text(c,32,50,s,{size,weight:500,maxw:2000}); await appear(c,t.node);
+     case 'TITLE': { const s=p[1]||''; let size=28; while(size>16&&tw(s,size,500)>930) size--; const t=text(c,32,50,s,{size,weight:500,maxw:2000}); await typeAll(c,t.node);
         await line(c,'M32 70 L968 70','var(--c-line)',1.2); return; }
      case 'SAY': return B.say?.(p.slice(1).join(' | '));
-     case 'TEXT': { const t=text(c,num(p[1],60,0,990),num(p[2],120,20,596),p[3]||'',{size:Math.max(13,Math.min(28,num(p[4],18,10,40)*.95)),color:INK[cn(p[5])],maxw:p[6]?num(p[6],200,40,960):0,avoid:true}); return appear(c,t.node); }
+     case 'TEXT': { const t=text(c,num(p[1],60,0,990),num(p[2],120,20,596),p[3]||'',{size:Math.max(13,Math.min(28,num(p[4],18,10,40)*.95)),color:INK[cn(p[5])],maxw:p[6]?num(p[6],200,40,960):0,avoid:true}); return typeAll(c,t.node); }
      case 'FORMULA': { const x=num(p[1],40,0,900), y=num(p[2],150,30,590), s0=p[3]||''; let size=Math.max(12,Math.min(22,num(p[4],20,10,40)*.9)); while(size>10&&tw(s0,size,500,true)>975-x-24) size-=.5;
         const w=tw(s0,size,500,true)+24, h=size+18, dy=room(c,x,y-size-6,w,h); claim(c,x,y+dy-size-6,w,h); const g=mk('g',{},c.layer);
         mk('rect',{x,y:y+dy-size-6,width:w,height:h,rx:10,fill:'var(--k-surface)',stroke:'var(--c-line)'},g);
@@ -514,23 +529,35 @@ function makeBoard(svg){
         const g=mk('g',{class:'stepcard'},c.layer); c.last?.classList.remove('cur'); g.classList.add('cur'); c.last=g;
         mk('rect',{class:'card',x:SX,y,width:SW,height:m.h,rx:16,fill:'var(--c-surface)',stroke:'var(--c-line)','stroke-width':1},g);
         mk('circle',{cx:SX+26,cy:y+25,r:13,fill:'var(--c-blue)'},g); const nt=mk('text',{x:SX+26,y:y+29.5,'font-size':13,'font-weight':600,'text-anchor':'middle',fill:'var(--c-surface)'},g); nt.textContent=n;
-        const ix=SX+52; let ty=y+30; for(const l of m.L){ const t=mk('text',{x:ix,y:ty,'font-size':16,'font-weight':600,fill:'var(--c-ink)'},g); t.textContent=l; ty+=21 }
-        ty+=1; let lastW=0; for(const l of m.F){ const t=mk('text',{x:ix,y:ty,'font-size':m.fs,'font-weight':500,class:'mono',fill:'var(--c-soft)'},g); t.textContent=l; lastW=tw(l,m.fs,500,true); ty+=21 }
-        if(result){ const rx=m.own?ix:ix+lastW+14, ry=m.own?ty-5:ty-26; mk('rect',{x:rx,y:ry-13,width:m.rw,height:27,rx:13.5,fill:'var(--k-green)'},g);
-          const rt=mk('text',{x:rx+m.rw/2,y:ry+5.5,'font-size':15,'font-weight':600,'text-anchor':'middle',fill:'var(--c-green)'},g); rt.textContent=result }
-        return appear(c,g,340); }
+        await appear(c,g,260);
+        const ix=SX+52; let ty=y+30; for(const l of m.L){ const t=mk('text',{x:ix,y:ty,'font-size':16,'font-weight':600,fill:'var(--c-ink)'},g); await type(c,t,l); ty+=21 }
+        ty+=1; let lastW=0; for(const l of m.F){ const t=mk('text',{x:ix,y:ty,'font-size':m.fs,'font-weight':500,class:'mono',fill:'var(--c-soft)'},g); await type(c,t,l); lastW=tw(l,m.fs,500,true); ty+=21 }
+        if(result){ const rx=m.own?ix:ix+lastW+14, ry=m.own?ty-5:ty-26, rg=mk('g',{},g); mk('rect',{x:rx,y:ry-13,width:m.rw,height:27,rx:13.5,fill:'var(--k-green)'},rg);
+          const rt=mk('text',{x:rx+m.rw/2,y:ry+5.5,'font-size':15,'font-weight':600,'text-anchor':'middle',fill:'var(--c-green)'},rg); rt.textContent=result; pen(c,rx+m.rw+8,ry,200); await appear(c,rg,260) }
+        return; }
      case 'ANSWER': { const s=p.slice(1).join(' ')||''; const X=c.steps?SX:30, W=c.steps?SW:940, lines=wrapText(s,16,W-70,600), h=Math.max(56,28+lines.length*22);
         let y=c.steps?c.sy:Math.max(500,600-h-12); if(y+h>594) y=594-h; c.sy=y+h+10; const g=mk('g',{},c.layer);
         mk('rect',{x:X,y,width:W,height:h,rx:16,fill:'var(--k-green)',stroke:'var(--c-green)','stroke-width':1.2},g);
         mk('circle',{cx:X+28,cy:y+h/2,r:13,fill:'var(--c-green)'},g); mk('path',{d:`M${X+22} ${y+h/2} L${X+26.5} ${y+h/2+5} L${X+35} ${y+h/2-5}`,fill:'none',stroke:'var(--k-green)','stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round'},g);
-        let ty=y+h/2-(lines.length-1)*11+5.5; for(const l of lines){ const t=mk('text',{x:X+54,y:ty,'font-size':16,'font-weight':600,fill:'var(--c-on-green)'},g); t.textContent=l; ty+=22 }
-        c.last?.classList.remove('cur'); return appear(c,g,380); }
+        c.last?.classList.remove('cur'); await appear(c,g,300);
+        let ty=y+h/2-(lines.length-1)*11+5.5; for(const l of lines){ const t=mk('text',{x:X+54,y:ty,'font-size':16,'font-weight':600,fill:'var(--c-on-green)'},g); await type(c,t,l); ty+=22 }
+        if(c.pen) c.pen.style.opacity=0; return; }
     }
   }
   B.reset=anim=>{ fresh(anim) };
-  B.cmd=async l=>{ const c=ctx||fresh(false); if(/^CLEAR\b/i.test(l)){ fresh(c.anim); return } try{ await cmd(c,l) }catch(e){} };
+  /* Stitch-style placeholder while the AI is still thinking */
+  B.skeleton=msg=>{ const c=ctx||fresh(true); const g=mk('g',{class:'skel'},c.layer); c.skel=g;
+    const r=(x,y,w,h,rx=8,cls)=>mk('rect',{x,y,width:w,height:h,rx,class:cls||null},g);
+    r(32,30,460,26,10); r(32,96,300,16); r(32,124,220,14);
+    r(40,330,420,6,3); [80,180,280,380].forEach((x,i)=>{ r(x-3,i?262+i*8:350,6,i?60-i*8:56,3); r(x-24,i?238+i*8:412,48,20,10) });
+    for(let i=0;i<3;i++){ const y=84+i*92; r(SX,y,SW,80,16,'sk2'); mk('circle',{cx:SX+26,cy:y+25,r:13,style:'fill:var(--s3)'},g); r(SX+52,y+16,200,15,7); r(SX+52,y+44,300,13,6); r(SX+366,y+40,70,22,11) }
+    const star=mk('path',{class:'skstar',d:'M60 540 Q60 552 72 552 Q60 552 60 564 Q60 552 48 552 Q60 552 60 540 Z'},g);
+    const t=mk('text',{x:84,y:558,'font-size':17,class:'skt'},g); t.textContent=msg||''; c.skelMsg=t };
+  B.skelMsg=msg=>{ if(ctx?.skelMsg) ctx.skelMsg.textContent=msg };
+  B.done=()=>{ if(ctx?.pen) ctx.pen.style.opacity=0 };
+  B.cmd=async l=>{ const c=ctx||fresh(false); if(c.skel){ c.skel.remove(); c.skel=null; c.skelMsg=null } if(/^CLEAR\b/i.test(l)){ fresh(c.anim); return } try{ await cmd(c,l) }catch(e){} };
   /* draw lines on a fresh board; lines before animFrom are drawn instantly */
-  B.run=async(lines,anim,animFrom=0)=>{ const c=fresh(false); for(let i=0;i<lines.length;i++){ if(c.dead) return false; c.anim=!!anim&&i>=animFrom&&!reduce; if(/^CLEAR\b/i.test(lines[i])) continue; if(/^SAY\b/i.test(lines[i])&&!c.anim) continue; try{ await cmd(c,lines[i]) }catch(e){} } return !c.dead };
+  B.run=async(lines,anim,animFrom=0)=>{ const c=fresh(false); for(let i=0;i<lines.length;i++){ if(c.dead) return false; c.anim=!!anim&&i>=animFrom&&!reduce; if(/^CLEAR\b/i.test(lines[i])) continue; if(/^SAY\b/i.test(lines[i])&&!c.anim) continue; try{ await cmd(c,lines[i]) }catch(e){} } if(c.pen) c.pen.style.opacity=0; return !c.dead };
   return B;
 }
 
@@ -639,7 +666,12 @@ $('#prev').onclick=()=>{ if(cur>0) drawBoard(cur-1,false) };
 $('#next').onclick=()=>{ if(cur<boards.length-1) drawBoard(cur+1,false) };
 $('#replay').onclick=()=>drawBoard(cur,true);
 let lastP=null;
-TB.say=text=>{ if(!text) return; lastP?.classList.remove('now'); const p=document.createElement('p'); p.className='a now'; p.textContent=text; conv.appendChild(p); lastP=p; conv.scrollTop=conv.scrollHeight; return sleep(Math.min(2400,500+text.length*20)) };
+TB.say=async text=>{ if(!text) return; lastP?.classList.remove('now'); const p=document.createElement('p'); p.className='a now'; conv.appendChild(p); lastP=p;
+  const total=Math.min(2400,500+text.length*20);
+  if(reduce){ p.textContent=text; conv.scrollTop=conv.scrollHeight; return sleep(total) }
+  const words=text.split(/(\s+)/), t0=Date.now(), dur=Math.min(1400,text.length*12);
+  for(let k=1;k<=words.length;k+=2){ p.textContent=words.slice(0,k).join(''); conv.scrollTop=conv.scrollHeight; await sleep(dur/(words.length/2)) }
+  p.textContent=text; conv.scrollTop=conv.scrollHeight; await sleep(Math.max(0,total-(Date.now()-t0))) };
 const codeRow=$('#codeRow');
 $('#code').value=store.get('code','');
 $('#codeSave').onclick=()=>{ store.set('code',$('#code').value.trim()); codeRow.classList.remove('show'); note.className='note'; note.textContent=tt('Код сохранён. Задай вопрос ещё раз.','Code saved. Ask your question again.') };
@@ -662,15 +694,19 @@ async function ask(question,shown){
   const prevBoards=boards, prevCur=cur;
   boards=[[]]; cur=0; TB.reset(true); renderNav();
   setBusy(true,tt('думает…','thinking…')); ctrl=new AbortController();
-  let done=0, queue=[], drawing=null, full='', ended=false;
-  const pump=async()=>{ while(queue.length){ const l=queue.shift();
+  let done=0, queue=[], drawing=null, full='', ended=false, started=false;
+  const STAGES=UI==='en'?['Reading the problem…','Choosing the formula…','Calculating and checking the numbers…','Planning the picture…','Almost ready…']:['Читаю условие…','Выбираю формулу…','Считаю и проверяю числа…','Продумываю рисунок…','Почти готово…'];
+  const t0=Date.now(); TB.skeleton(STAGES[0]);
+  const stageTimer=setInterval(()=>{ if(started) return; const sec=(Date.now()-t0)/1000|0, m=STAGES[Math.min(STAGES.length-1,Math.floor(sec/4))]; TB.skelMsg(m+'  '+sec+' s'); status.textContent=m },1000);
+  const pump=async()=>{ await null; /* let feed() store the promise before we can clear it */ while(queue.length){ const l=queue.shift();
       if(/^CLEAR\b/i.test(l)||!TB.fits(l)){ if(boards[cur].length){ await sleep(900); boards.push([]); cur=boards.length-1; renderNav() } TB.reset(true); if(/^CLEAR\b/i.test(l)) continue }
       boards[cur].push(l); await TB.cmd(l) } drawing=null };
   const feed=text=>{ const lines=text.split('\n'); const upto=ended?lines.length:lines.length-1;
       for(;done<upto;done++){ const l=lines[done].trim().replace(/^[-*`]+\s*/,''); if(/^[A-Z]+(\||$)/.test(l)) queue.push(l) }
+      if(queue.length&&!started){ started=true; clearInterval(stageTimer); status.textContent=tt('рисует…','drawing…') }
       if(!drawing&&queue.length) drawing=pump() };
   try{
-    const r=await stream({question,language:lang,depth:$('#depth').value,history:history.slice(-4),code:store.get('code','')},({text})=>{ full=text; status.textContent=tt('рисует…','drawing…'); feed(text) },ctrl.signal);
+    const r=await stream({question,language:lang,depth:$('#depth').value,history:history.slice(-4),code:store.get('code','')},({text})=>{ full=text; feed(text) },ctrl.signal);
     full=r.text||full; ended=true; feed(full);
     while(drawing) await drawing;
     history.push({role:'user',content:'Earlier question: '+question},{role:'assistant',content:full.slice(0,6000)});
@@ -681,7 +717,7 @@ async function ask(question,shown){
     const c=e?.code;
     if(c==='access_code'){ codeRow.classList.add('show'); $('#code').focus() }
     note.textContent=e?.name==='AbortError'?tt('Остановлено.','Stopped.'):c==='access_code'?tt('Нужен код доступа к ИИ: введи его ниже.','An AI access code is needed: enter it below.'):c==='unconfigured'?tt('ИИ ещё не подключён к сайту. Уроки, практика, шпаргалка и план работают и без него.','The AI is not connected to the site yet. Lessons, practice, cheat sheet and plan work without it.'):c==='rate_limited'?tt('Слишком много запросов подряд. Подожди минуту.','Too many requests. Wait a minute.'):e instanceof TypeError?tt('Нет связи с ИИ-сервером. Проверь интернет.','Cannot reach the AI server. Check your connection.'):tt('Не получилось получить ответ (','Could not get an answer (')+(c||'error')+tt('). Попробуй ещё раз.','). Try again.');
-  }finally{ setBusy(false); lastP?.classList.remove('now'); store.set('last',{boards,conv:[...conv.querySelectorAll('p')].map(p=>[p.className,p.textContent])}) }
+  }finally{ clearInterval(stageTimer); TB.done(); setBusy(false); lastP?.classList.remove('now'); store.set('last',{boards,conv:[...conv.querySelectorAll('p')].map(p=>[p.className,p.textContent])}) }
 }
 function toTutor(q,shown){ show('tutor'); window.scrollTo({top:0,behavior:reduce?'auto':'smooth'}); ask(q,shown) }
 const autoGrow=()=>{ const t=$('#q'); t.style.height='auto'; t.style.height=Math.min(160,t.scrollHeight)+'px' };
