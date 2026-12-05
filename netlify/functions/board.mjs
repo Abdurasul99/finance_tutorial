@@ -43,7 +43,7 @@ function provider() {
 
 function taskPrompt(chapter, lang) {
   const ch = CH.find(c => c.n === chapter) || CH[0];
-  return `Write ONE new numeric exam problem in the style of Ross, Fundamentals of Corporate Finance 12e, chapter ${ch.n} (${ch.en}). Topics: ${ch.secs.map(s => s[2]).join(', ')}. Difficulty: a university final. Write the problem and solution in ${LANG[lang]} with English terms in parentheses. Return only JSON, no code fences: {"problem": string, "answer": number (percentages as percent numbers, e.g. 7.5), "unit": "$" | "%" | "times" | "days" | "years", "tolerance": number (absolute), "solution": string (short, step by step, with numbers)}.`;
+  return `Write ONE new numeric exam problem for chapter ${ch.n} (${ch.en}) of a corporate finance course taught from Berk & DeMarzo, Corporate Finance (worked examples for chapters 7–8 also from Ross, Fundamentals of Corporate Finance 12e, ch. 9–10). Topics: ${ch.secs.map(s => s[2]).join(', ')}. Course examples for the style and difficulty: ${ch.ex.join(' ')} Difficulty: a university final. Compute the answer carefully and check it twice. Write the problem and solution in ${LANG[lang]} with English terms in parentheses. Return only JSON, no code fences: {"problem": string, "answer": number (percentages as percent numbers, e.g. 7.5), "unit": "$" | "%" | "times" | "days" | "years", "tolerance": number (absolute), "solution": string (short, step by step, with numbers)}.`;
 }
 
 // Calls the provider with streaming on and returns a ReadableStream of plain text.
@@ -129,6 +129,7 @@ export default async function board(request) {
       .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
       .slice(-4).map(m => ({ role: m.role, content: m.content.slice(0, 6000) }));
     if (past.length && past[0].role !== 'user') past.shift();
+    while (past.length && past[past.length - 1].role !== 'assistant') past.pop();
     system = SYS(language);
     messages = [...past, { role: 'user', content: 'STUDENT QUESTION:\n' + question }];
     maxTokens = depth === 'complex' ? 8000 : depth === 'quick' ? 2500 : 4500;
