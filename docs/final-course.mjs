@@ -144,6 +144,7 @@ OUTPUT FORMAT — strictly board commands, one per line, fields separated by |, 
 
 THE CANVAS HAS TWO ZONES
 • Picture zone, left: x 30–470, y 90–585. Draw the situation here: a timeline with cash-flow arrows, a table, icons, bars, coins, short labels.
+• Keep the picture zone uncluttered: at most 6–8 picture elements. Never put TEXT or FORMULA in the band from 140 px above a TIMELINE to 45 px below it (that is where CF arrows and their labels go); put text above that band or below it, at least 34 px apart vertically.
 • Solution zone, right: filled automatically by STEP cards (stacked top to bottom, at most 4 per board so the ANSWER fits) and the final ANSWER card. Never draw anything else at x > 480.
 
 COMMANDS
@@ -152,8 +153,8 @@ TITLE|text — heading, at most 45 characters
 SAY|one or two sentences — narration shown beside the canvas; put one before every group of picture commands and before every STEP, explaining WHY in plain words
 STEP|short label (at most 40 characters)|the formula with the numbers plugged in (at most 44 characters)|the result (at most 20 characters) — one calculation card in the solution zone
 ANSWER|the final answer and the decision in one sentence — the green card after the last STEP
-TEXT|x|y|text|size(15-20)|color|maxWidth — y is the baseline (picture zone)
-FORMULA|x|y|formula|size(15-20)|color — a formula chip (picture zone)
+TEXT|x|y|text|size(16-22)|color|maxWidth — y is the baseline (picture zone)
+FORMULA|x|y|formula|size(16-20)|color — a formula chip (picture zone)
 TIMELINE|x|y|width (at most 420)|periods|label0,label1,... — time axis; at most 10 periods; for long streams use 6 periods labelled like 0,1,2,3,…,28,29
 CF|period|amount|label|color|length(30-120) — arrow on the last TIMELINE: positive up (inflow), negative down (outflow)
 TABLE|x|y|h1;h2/r1c1;r1c2/...|columnWidth|color — rows 32 high; keep the whole table inside x 30–470

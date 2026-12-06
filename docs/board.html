@@ -144,7 +144,13 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 .pprob{padding:18px 24px 20px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
 .pprob h3{font-size:20px;font-weight:500;margin:0}
 .pprob p{margin:0;font-size:16px;line-height:1.65;max-width:95ch}
-.pbody{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr)}
+.pbody{display:grid;grid-template-columns:minmax(0,1fr)}
+.pbody .stage .canvas,.pbody .pcap{width:min(100%,calc((100vh - 170px)*5/3),1400px);justify-self:center;align-self:center}
+.pbody .stage{align-items:center}.pbody .stage>.ctrl{width:min(100%,calc((100vh - 170px)*5/3),1400px)}
+.pcap{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border-radius:18px;padding:14px 18px;font-size:19px;line-height:1.55;min-height:60px}
+.pcap .ms{color:var(--primary);font-size:24px;margin-top:2px;flex:none}.pcap b{font-weight:600;margin-right:6px}
+.pbody .steps{max-height:none}
+@media(min-width:1900px){.pbody{grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr)}.pbody .steps{max-height:760px}.pcap{display:none}}
 .stage{background:var(--s1);padding:16px;display:flex;flex-direction:column;gap:12px}
 .canvas{position:relative;background:var(--surface);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05)}
 .canvas .sc{overflow-x:auto}
@@ -167,10 +173,10 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 .pst:hover{background:var(--s1)}
 .pst .n{width:30px;height:30px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-size:13px;font-weight:600;grid-row:span 3;align-self:start}
 .pst .n .ms{font-size:17px}
-.pst b{font-weight:500;font-size:15px;color:inherit;line-height:1.35;padding-top:4px}
-.pst .fr{font-family:'Google Sans Code',ui-monospace,monospace;font-size:13px;display:none;overflow-wrap:anywhere}
+.pst b{font-weight:500;font-size:17px;color:inherit;line-height:1.35;padding-top:4px}
+.pst .fr{font-family:'Google Sans Code',ui-monospace,monospace;font-size:15px;display:none;overflow-wrap:anywhere}
 .pst .fr i{font-style:normal;font-weight:600;color:var(--green)}
-.pst .t{font-size:14.5px;line-height:1.6;display:none}
+.pst .t{font-size:16.5px;line-height:1.6;display:none}
 .pst.done{color:var(--ink)}.pst.done .n{background:var(--primary);color:var(--on-primary)}.pst.done .fr{display:block}
 .pst.cur{background:var(--pc);color:var(--on-pc)}.pst.cur .n{background:var(--primary);color:var(--on-primary)}.pst.cur .t,.pst.cur .fr{display:block}
 .pst.cur .fr i{color:inherit}
@@ -200,7 +206,14 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 .more p{margin:8px 0;font-size:14.5px;line-height:1.6}
 
 /* AI tutor */
-.tutor{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr);gap:16px;align-items:start}
+.tutor{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.tutor .tcanvas .canvas{width:min(100%,calc((100vh - 190px)*5/3),1400px);min-width:min(100%,620px);justify-self:center}
+.tutor .chat{position:static;height:auto}
+.tutor .conv{max-height:380px;min-height:140px}
+.caption{display:flex;gap:12px;align-items:flex-start;width:min(100%,calc((100vh - 190px)*5/3),1400px);justify-self:center;background:var(--s1);border-radius:18px;padding:14px 18px;font-size:20px;line-height:1.55;min-height:64px;color:var(--ink)}
+.caption .ms{color:var(--primary);font-size:24px;margin-top:3px;flex:none}
+.caption:empty,.caption.off{display:none}
+@media(min-width:1900px){.tutor{grid-template-columns:minmax(0,1fr) 440px}.tutor .chat{position:sticky;height:clamp(600px,calc(100vh - 140px),900px)}.tutor .conv{max-height:none}.caption{display:none}}
 .tcanvas{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:14px;display:grid;gap:10px}
 .tcanvas .canvas{box-shadow:none;border:1px solid var(--line)}
 .chat{background:var(--surface);border:1px solid var(--line);border-radius:28px;display:flex;flex-direction:column;height:clamp(560px,calc(100vh - 140px),760px);overflow:hidden;position:sticky;top:16px}
@@ -210,10 +223,10 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 .status{margin-left:auto;font-size:12.5px;font-weight:500;border-radius:999px;padding:4px 10px;background:var(--s2);color:var(--soft);white-space:nowrap}
 .status.busy{background:var(--pc);color:var(--on-pc)}
 .conv{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
-.conv .q{align-self:flex-end;max-width:88%;background:var(--primary);color:var(--on-primary);border-radius:20px 20px 6px 20px;padding:10px 14px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;margin:0}
-.conv .a{border-radius:16px;padding:8px 12px;font-size:14.5px;line-height:1.6;transition:background .3s;margin:0}
+.conv .q{align-self:flex-end;max-width:88%;background:var(--primary);color:var(--on-primary);border-radius:20px 20px 6px 20px;padding:10px 16px;font-size:17px;line-height:1.5;white-space:pre-wrap;margin:0}
+.conv .a{border-radius:16px;padding:10px 14px;font-size:17.5px;line-height:1.6;transition:background .3s;margin:0}
 .conv .a.now{background:var(--s1)}
-.conv .empty{color:var(--mute);font-size:14.5px;line-height:1.6;margin:0}
+.conv .empty{color:var(--mute);font-size:17px;line-height:1.6;margin:0}
 .composer{padding:12px 14px;border-top:1px solid var(--line);display:grid;gap:10px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
 .chip{flex:none;border:1px solid var(--outline);background:var(--surface);border-radius:10px;padding:6px 12px;font-size:13.5px;min-height:34px;white-space:nowrap;color:var(--soft);display:inline-flex;gap:6px;align-items:center}
@@ -321,6 +334,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
       <div class="tutor">
         <div class="tcanvas">
           <div class="canvas"><div class="sc"><svg id="tsvg" viewBox="0 0 1000 600" role="img" aria-label="Доска с объяснением"></svg></div></div>
+          <div class="caption off" id="caption"></div>
           <div class="ctrl">
             <button class="icon-btn" id="prev" aria-label="Предыдущая доска"><span class="ms">chevron_left</span></button>
             <span class="prog" id="pageno">1 / 1</span>
@@ -447,21 +461,27 @@ function makeBoard(svg){
     lines.forEach((l,i)=>{ const sp=mk('tspan',{x,dy:i?lh:0},t); sp.textContent=l });
     return {x:bx,y:y-size*.9,w,h,node:t};
   }
-  function pill(c,cx,cy,s,color,parent){ const size=15, w=tw(s,size,600)+20, h=26; const g=mk('g',{},parent||c.layer);
+  function pill(c,cx,cy,s,color,parent){ const size=16, w=tw(s,size,600)+20, h=28; const g=mk('g',{},parent||c.layer);
     const x=Math.max(4,Math.min(996-w,cx-w/2));
     mk('rect',{x,y:cy-h/2,width:w,height:h,rx:12,fill:TINT[color]},g);
     const t=mk('text',{x:x+w/2,y:cy+5,'font-size':size,'font-weight':600,'text-anchor':'middle',fill:INK[color]},g); t.textContent=s;
     claim(c,x,cy-h/2,w,h); return g }
   function stepHeight(label,formula,result){
-    const iw=SW-66, rw=result?tw(result,15,600)+24:0; let fs=15;
+    const iw=SW-66, rw=result?tw(result,16,600)+24:0; let fs=16;
     while(fs>12&&(tw(formula,fs,500,true)>iw||(result&&tw(formula,fs,500,true)+14+rw>iw&&tw(formula,12,500,true)+14+rw<=iw))) fs-=.5;
-    const L=wrapText(label,16,iw,600), F=wrapText(formula,fs,iw,500,true);
+    const L=wrapText(label,17.5,iw,600), F=wrapText(formula,fs,iw,500,true);
     const lastW=tw(F[F.length-1],fs,500,true), own=!!result&&lastW+14+rw>iw;
-    return {fs,L,F,rw,own,h:21*(L.length+F.length)+(own?50:32)};
+    return {fs,L,F,rw,own,h:23*(L.length+F.length)+(own?52:32)};
   }
+  /* where the answer card goes: under the steps, or bottom-left under the picture when the right column is full */
+  function ansLayout(c,s){ const lay=(X,W)=>{ const lines=wrapText(s,17.5,W-70,600); return {X,W,lines,h:Math.max(58,28+lines.length*24)} };
+    if(!c.steps){ const a=lay(30,940); a.y=Math.max(500,600-a.h-12); if(a.y+a.h>594) a.y=594-a.h; a.ok=true; return a }
+    const r=lay(SX,SW); r.y=c.sy; if(r.y+r.h<=594){ r.ok=true; return r }
+    const l=lay(30,445); l.y=594-l.h; const box={x1:30,y1:l.y-6,x2:475,y2:594}; if(!c.placed.some(q=>hit(box,q))){ l.ok=true; return l }
+    r.ok=false; r.y=594-r.h; return r }
   B.fits=l=>{ const p=l.split('|').map(s=>s.trim()), k=p[0].toUpperCase(); if(!ctx||!ctx.steps) return true;
     if(k==='STEP') return ctx.sy+stepHeight(p[1]||'',p[2]||'',p[3]||'').h<=594;
-    if(k==='ANSWER') return ctx.sy+Math.max(56,28+wrapText(p.slice(1).join(' '),16,SW-70,600).length*22)<=594; return true };
+    if(k==='ANSWER') return ansLayout(ctx,p.slice(1).join(' ')).ok; return true };
   async function cmd(c,raw){
     const p=String(raw).split('|').map(s=>s.trim()); const k=p[0].toUpperCase();
     switch(k){
@@ -469,8 +489,8 @@ function makeBoard(svg){
      case 'TITLE': { const s=p[1]||''; let size=28; while(size>16&&tw(s,size,500)>930) size--; const t=text(c,32,50,s,{size,weight:500,maxw:2000}); await typeAll(c,t.node);
         await line(c,'M32 70 L968 70','var(--c-line)',1.2); return; }
      case 'SAY': return B.say?.(p.slice(1).join(' | '));
-     case 'TEXT': { const t=text(c,num(p[1],60,0,990),num(p[2],120,20,596),p[3]||'',{size:Math.max(13,Math.min(28,num(p[4],18,10,40)*.95)),color:INK[cn(p[5])],maxw:p[6]?num(p[6],200,40,960):0,avoid:true}); return typeAll(c,t.node); }
-     case 'FORMULA': { const x=num(p[1],40,0,900), y=num(p[2],150,30,590), s0=p[3]||''; let size=Math.max(12,Math.min(22,num(p[4],20,10,40)*.9)); while(size>10&&tw(s0,size,500,true)>975-x-24) size-=.5;
+     case 'TEXT': { const t=text(c,num(p[1],60,0,990),num(p[2],120,20,596),p[3]||'',{size:Math.max(16,Math.min(28,num(p[4],18,10,40))),color:INK[cn(p[5])],maxw:p[6]?num(p[6],200,40,960):0,avoid:true}); return typeAll(c,t.node); }
+     case 'FORMULA': { const x=num(p[1],40,0,900), y=num(p[2],150,30,590), s0=p[3]||''; let size=Math.max(15,Math.min(22,num(p[4],20,10,40))); while(size>10&&tw(s0,size,500,true)>975-x-24) size-=.5;
         const w=tw(s0,size,500,true)+24, h=size+18, dy=room(c,x,y-size-6,w,h); claim(c,x,y+dy-size-6,w,h); const g=mk('g',{},c.layer);
         mk('rect',{x,y:y+dy-size-6,width:w,height:h,rx:10,fill:'var(--k-surface)',stroke:'var(--c-line)'},g);
         const t=mk('text',{x:x+12,y:y+dy+5,'font-size':size,'font-weight':500,class:'mono',fill:p[5]?INK[cn(p[5])]:'var(--c-ink)'},g); t.textContent=s0; return appear(c,g); }
@@ -490,7 +510,7 @@ function makeBoard(svg){
         c.tl={x,y,w,n}; claim(c,x-6,y-6,w+12,36); await line(c,`M${x} ${y} L${x+w} ${y}`,'var(--c-axis)',2);
         const g=mk('g',{},c.layer);
         for(let i=0;i<=n;i++){ const tx=x+w*i/n; mk('circle',{cx:tx,cy:y,r:3.6,fill:'var(--c-ink)'},g);
-          const lab=hasL?(labs[i]||''):(n<=12||i%Math.ceil(n/12)===0||i===n?String(i):''); if(lab) text(c,tx,y+26,lab,{size:15,color:'var(--c-soft)',anchor:'middle',maxw:2000,parent:g,noclaim:true}) }
+          const lab=hasL?(labs[i]||''):(n<=12||i%Math.ceil(n/12)===0||i===n?String(i):''); if(lab) text(c,tx,y+27,lab,{size:16,color:'var(--c-soft)',anchor:'middle',maxw:2000,parent:g,noclaim:true}) }
         return appear(c,g); }
      case 'CF': { const tl=c.tl; if(!tl) return; const t=num(p[1],0,0,tl.n), a=parseFloat(String(p[2]).replace(/−/g,'-').replace(/[^0-9.\-]/g,''))||0, up=a>=0, col=cn(p[4]||(up?'green':'red')), tx=tl.x+tl.w*t/tl.n;
         const y0=up?tl.y-9:tl.y+34, L=up?Math.max(16,Math.min(num(p[5],70,20,240)*.9,y0-106)):Math.max(16,Math.min(num(p[5],70,20,240)*.9,560-y0)), y1=up?y0-L:y0+L;
@@ -530,17 +550,16 @@ function makeBoard(svg){
         mk('rect',{class:'card',x:SX,y,width:SW,height:m.h,rx:16,fill:'var(--c-surface)',stroke:'var(--c-line)','stroke-width':1},g);
         mk('circle',{cx:SX+26,cy:y+25,r:13,fill:'var(--c-blue)'},g); const nt=mk('text',{x:SX+26,y:y+29.5,'font-size':13,'font-weight':600,'text-anchor':'middle',fill:'var(--c-surface)'},g); nt.textContent=n;
         await appear(c,g,260);
-        const ix=SX+52; let ty=y+30; for(const l of m.L){ const t=mk('text',{x:ix,y:ty,'font-size':16,'font-weight':600,fill:'var(--c-ink)'},g); await type(c,t,l); ty+=21 }
-        ty+=1; let lastW=0; for(const l of m.F){ const t=mk('text',{x:ix,y:ty,'font-size':m.fs,'font-weight':500,class:'mono',fill:'var(--c-soft)'},g); await type(c,t,l); lastW=tw(l,m.fs,500,true); ty+=21 }
-        if(result){ const rx=m.own?ix:ix+lastW+14, ry=m.own?ty-5:ty-26, rg=mk('g',{},g); mk('rect',{x:rx,y:ry-13,width:m.rw,height:27,rx:13.5,fill:'var(--k-green)'},rg);
-          const rt=mk('text',{x:rx+m.rw/2,y:ry+5.5,'font-size':15,'font-weight':600,'text-anchor':'middle',fill:'var(--c-green)'},rg); rt.textContent=result; pen(c,rx+m.rw+8,ry,200); await appear(c,rg,260) }
+        const ix=SX+52; let ty=y+31; for(const l of m.L){ const t=mk('text',{x:ix,y:ty,'font-size':17.5,'font-weight':600,fill:'var(--c-ink)'},g); await type(c,t,l); ty+=23 }
+        ty+=1; let lastW=0; for(const l of m.F){ const t=mk('text',{x:ix,y:ty,'font-size':m.fs,'font-weight':500,class:'mono',fill:'var(--c-soft)'},g); await type(c,t,l); lastW=tw(l,m.fs,500,true); ty+=23 }
+        if(result){ const rx=m.own?ix:ix+lastW+14, ry=m.own?ty-5:ty-28, rg=mk('g',{},g); mk('rect',{x:rx,y:ry-14,width:m.rw,height:28,rx:14,fill:'var(--k-green)'},rg);
+          const rt=mk('text',{x:rx+m.rw/2,y:ry+5.5,'font-size':16,'font-weight':600,'text-anchor':'middle',fill:'var(--c-green)'},rg); rt.textContent=result; pen(c,rx+m.rw+8,ry,200); await appear(c,rg,260) }
         return; }
-     case 'ANSWER': { const s=p.slice(1).join(' ')||''; const X=c.steps?SX:30, W=c.steps?SW:940, lines=wrapText(s,16,W-70,600), h=Math.max(56,28+lines.length*22);
-        let y=c.steps?c.sy:Math.max(500,600-h-12); if(y+h>594) y=594-h; c.sy=y+h+10; const g=mk('g',{},c.layer);
+     case 'ANSWER': { const s=p.slice(1).join(' ')||''; const A=ansLayout(c,s), X=A.X, W=A.W, lines=A.lines, h=A.h; let y=A.y; c.sy=y+h+10; claim(c,X,y,W,h); const g=mk('g',{},c.layer);
         mk('rect',{x:X,y,width:W,height:h,rx:16,fill:'var(--k-green)',stroke:'var(--c-green)','stroke-width':1.2},g);
         mk('circle',{cx:X+28,cy:y+h/2,r:13,fill:'var(--c-green)'},g); mk('path',{d:`M${X+22} ${y+h/2} L${X+26.5} ${y+h/2+5} L${X+35} ${y+h/2-5}`,fill:'none',stroke:'var(--k-green)','stroke-width':2.6,'stroke-linecap':'round','stroke-linejoin':'round'},g);
         c.last?.classList.remove('cur'); await appear(c,g,300);
-        let ty=y+h/2-(lines.length-1)*11+5.5; for(const l of lines){ const t=mk('text',{x:X+54,y:ty,'font-size':16,'font-weight':600,fill:'var(--c-on-green)'},g); await type(c,t,l); ty+=22 }
+        let ty=y+h/2-(lines.length-1)*12+6; for(const l of lines){ const t=mk('text',{x:X+54,y:ty,'font-size':17.5,'font-weight':600,fill:'var(--c-on-green)'},g); await type(c,t,l); ty+=24 }
         if(c.pen) c.pen.style.opacity=0; return; }
     }
   }
@@ -599,6 +618,7 @@ function renderLearn(){
     <div class="pbody">
       <div class="stage">
         <div class="canvas"><div class="sc"><svg viewBox="0 0 1000 600" role="img" aria-label="${tt('Решение на доске','Solution on the canvas')}"></svg></div></div>
+        <div class="pcap" aria-live="polite"></div>
         <div class="ctrl">
           <button class="btn filled" data-p="play"></button>
           <button class="icon-btn" data-p="prev" aria-label="${tt('Назад','Back')}"><span class="ms">skip_previous</span></button>
@@ -632,6 +652,8 @@ function mountPlayer(root, ex, c){
     stepsEl.innerHTML=`<button class="pst setup ${at===0?'cur':'done'}" data-k="0"><span class="n"><span class="ms">edit</span></span><b>${tt('Рисуем ситуацию','Draw the situation')}</b><span class="t">${tt('Сначала картинка: что, когда и сколько платят. Затем расчёт по шагам — карточки справа на доске.','First the picture: what is paid, when and how much. Then the calculation, step by step — the cards on the right of the canvas.')}</span></button>`+
       ex.steps.map((s,i)=>{ const k=i+1, st=k<at?'done':k===at?'cur':''; return `<button class="pst ${st}" data-k="${k}"><span class="n">${k}</span><b>${esc(s.h)}</b><span class="fr">${esc(s.f)} → <i>${esc(s.r)}</i></span><span class="t">${esc(s.t)}</span></button>` }).join('')+
       (at>n?`<div class="answer"><span class="ms fi">check_circle</span><b>${esc(ex.ans)}</b><span>${esc(ex.take)}</span></div>`:'');
+    { const pc=stepsEl.closest('.pbody')?.querySelector('.pcap'); if(pc){ const S=ex.steps[at-1];
+      pc.innerHTML='<span class="ms fi">'+(at>n?'check_circle':'auto_awesome')+'</span><span>'+(at===0?esc(tt('Сначала картинка: что, когда и сколько платят. Дальше — расчёт по шагам.','First the picture: what is paid, when and how much. Then the calculation, step by step.')):at>n?'<b>'+esc(ex.ans)+'</b> '+esc(ex.take):'<b>'+tt('Шаг ','Step ')+at+'. '+esc(S.h)+'.</b> '+esc(S.t))+'</span>' } }
     prog.textContent=at===0?tt('Условие','Setup'):at>n?tt('Ответ','Answer'):tt('Шаг ','Step ')+at+tt(' из ',' of ')+n;
     root.querySelector('[data-p=prev]').disabled=at===0; root.querySelector('[data-p=next]').disabled=at>n;
     playB.innerHTML=playing?`<span class="ms fi">pause</span><span>${tt('Пауза','Pause')}</span>`:at>n?`<span class="ms fi">replay</span><span>${tt('Смотреть снова','Watch again')}</span>`:`<span class="ms fi">play_arrow</span><span>${at===0?tt('Смотреть решение','Watch the solution'):tt('Продолжить','Continue')}</span>`;
@@ -666,8 +688,10 @@ $('#prev').onclick=()=>{ if(cur>0) drawBoard(cur-1,false) };
 $('#next').onclick=()=>{ if(cur<boards.length-1) drawBoard(cur+1,false) };
 $('#replay').onclick=()=>drawBoard(cur,true);
 let lastP=null;
+const cap=$('#caption');
 TB.say=async text=>{ if(!text) return; lastP?.classList.remove('now'); const p=document.createElement('p'); p.className='a now'; conv.appendChild(p); lastP=p;
-  const total=Math.min(2400,500+text.length*20);
+  cap.classList.remove('off'); cap.innerHTML='<span class="ms fi">auto_awesome</span><span></span>'; const cs=cap.lastChild; new MutationObserver((m,o)=>{ if(lastP!==p){ o.disconnect(); return } cs.textContent=p.textContent }).observe(p,{childList:true,characterData:true,subtree:true});
+  const total=Math.min(3400,700+text.length*26);
   if(reduce){ p.textContent=text; conv.scrollTop=conv.scrollHeight; return sleep(total) }
   const words=text.split(/(\s+)/), t0=Date.now(), dur=Math.min(1400,text.length*12);
   for(let k=1;k<=words.length;k+=2){ p.textContent=words.slice(0,k).join(''); conv.scrollTop=conv.scrollHeight; await sleep(dur/(words.length/2)) }
@@ -692,7 +716,8 @@ async function ask(question,shown){
   conv.replaceChildren(); lastP=null;
   const qp=document.createElement('p'); qp.className='q'; qp.textContent=shown||question; conv.appendChild(qp);
   const prevBoards=boards, prevCur=cur;
-  boards=[[]]; cur=0; TB.reset(true); renderNav();
+  boards=[[]]; cur=0; TB.reset(true); renderNav(); cap.className='caption off'; cap.textContent='';
+  if(innerWidth<1900) $('.tcanvas').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
   setBusy(true,tt('думает…','thinking…')); ctrl=new AbortController();
   let done=0, queue=[], drawing=null, full='', ended=false, started=false;
   const STAGES=UI==='en'?['Reading the problem…','Choosing the formula…','Calculating and checking the numbers…','Planning the picture…','Almost ready…']:['Читаю условие…','Выбираю формулу…','Считаю и проверяю числа…','Продумываю рисунок…','Почти готово…'];
@@ -731,7 +756,7 @@ $('#lang').value=store.get('lang',UI); $('#lang').onchange=()=>store.set('lang',
 const WELCOME=['TITLE|'+tt('Финал 21 декабря · главы 3, 4, 6, 7, 8','Final on December 21 · chapters 3, 4, 6, 7, 8'),
  'ICON|110|170|bank|'+tt('Гл. 3 · NPV','Ch. 3 · NPV')+'|40|blue','ICON|300|170|clock|'+tt('Гл. 4 · время','Ch. 4 · time')+'|40|green','ICON|490|170|doc|'+tt('Гл. 6 · облигации','Ch. 6 · bonds')+'|40|orange','ICON|680|170|chart|'+tt('Гл. 7 · NPV и IRR','Ch. 7 · NPV, IRR')+'|40|red','ICON|870|170|factory|'+tt('Гл. 8 · FCF','Ch. 8 · FCF')+'|40|blue',
  'TIMELINE|120|420|760|3|'+tt('сегодня','today')+',1,2,3','CF|0|-100|−$100|red|50','CF|1|40|+$40|green|55','CF|2|40|+$40|green|55','CF|3|50|+$50|green|75',
- 'TEXT|120|566|'+tt('Вставь задачу справа — ИИ решит её и нарисует по шагам.','Paste a problem on the right — the AI solves it and draws it step by step.')+'|24|blue|760'];
+ 'TEXT|120|566|'+tt('Напиши задачу в чат — ИИ решит её и нарисует по шагам.','Type a problem in the chat — the AI solves it and draws it step by step.')+'|24|blue|760'];
 
 /* ---------------- practice ---------------- */
 let qFilter=0; const solved=store.get('solved',{});
