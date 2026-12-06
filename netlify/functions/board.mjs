@@ -49,6 +49,98 @@ function taskPrompt(chapter, lang) {
   return `Write ONE new numeric exam problem for chapter ${ch.n} (${ch.en}) of a corporate finance course taught from Berk & DeMarzo, Corporate Finance (worked examples for chapters 7–8 also from Ross, Fundamentals of Corporate Finance 12e, ch. 9–10). Topics: ${ch.secs.map(s => s[2]).join(', ')}. Course examples for the style and difficulty: ${ch.ex.join(' ')} Difficulty: a university final. Compute the answer carefully and check it twice. Write the problem and solution in ${LANG[lang]} with English terms in parentheses. Return only JSON, no code fences: {"problem": string, "answer": number (percentages as percent numbers, e.g. 7.5), "unit": "$" | "%" | "times" | "days" | "years", "tolerance": number (absolute), "solution": string (short, step by step, with numbers)}.`;
 }
 
+// ---- calculator: the model lists the numbers it needs, the server computes them exactly ----
+const CALC_PROMPT = `Before the solution is drawn, list every number it needs, as arithmetic for a calculator. Return only JSON, no code fences: {"calc":[{"name":"short_id","expr":"expression"}]}.
+Expressions use numbers, + - * / ^ ( ), names defined earlier in the list, and the functions npv(rate, cf0, cf1, ...) (cf0 at t = 0), irr(cf0, cf1, ...), ln, exp, sqrt, abs, min, max.
+Rates as decimals (0.08, not 8%). No units, no $ and no thousands separators. Include every intermediate value you will show (discount factors, annuity factors, each PV, totals, the final answer).
+Use the method a corporate finance course teaches (Berk & DeMarzo; Ross). If the question needs no numbers, return {"calc":[]}. At most 25 items.`;
+
+function evalExpr(src, env) {
+  const s = String(src).replace(/[×·]/g, '*').replace(/[−–]/g, '-').replace(/÷/g, '/').replace(/\*\*/g, '^');
+  if (s.length > 400) throw new Error('long');
+  const tk = s.match(/\d*\.?\d+(?:e[+-]?\d+)?|[A-Za-z_]\w*|[-+*/^(),]/gi) || [];
+  if (tk.join('') !== s.replace(/\s+/g, '')) throw new Error('chars');
+  let i = 0;
+  const peek = () => tk[i], take = t => { if (tk[i] !== t) throw new Error('expected ' + t); i++; };
+  const F = {
+    ln: Math.log, log: Math.log, exp: Math.exp, sqrt: Math.sqrt, abs: Math.abs, min: Math.min, max: Math.max, pow: Math.pow,
+    npv: (r, ...c) => c.reduce((a, x, t) => a + x / (1 + r) ** t, 0),
+    irr: (...c) => {
+      const f = r => c.reduce((a, x, t) => a + x / (1 + r) ** t, 0);
+      let lo = -0.99, hi = 10, flo = f(lo);
+      if (flo * f(hi) > 0) return NaN;
+      for (let k = 0; k < 300; k++) { const m = (lo + hi) / 2, fm = f(m); if (flo * fm <= 0) hi = m; else { lo = m; flo = fm; } }
+      return (lo + hi) / 2;
+    },
+  };
+  const expr = () => { let v = term(); while (peek() === '+' || peek() === '-') { const o = tk[i++]; const w = term(); v = o === '+' ? v + w : v - w; } return v; };
+  const term = () => { let v = unary(); while (peek() === '*' || peek() === '/') { const o = tk[i++]; const w = unary(); v = o === '*' ? v * w : v / w; } return v; };
+  const unary = () => { if (peek() === '-') { i++; return -unary(); } if (peek() === '+') { i++; return unary(); } return power(); };
+  const power = () => { const b = primary(); if (peek() === '^') { i++; return b ** unary(); } return b; };
+  const primary = () => {
+    const t = tk[i++];
+    if (t === undefined) throw new Error('end');
+    if (t === '(') { const v = expr(); take(')'); return v; }
+    if (/^\d|^\./.test(t)) return parseFloat(t);
+    if (/^[A-Za-z_]/.test(t)) {
+      if (peek() === '(') {
+        const fn = F[t.toLowerCase()]; if (!fn) throw new Error('fn ' + t);
+        i++; const args = [];
+        if (peek() !== ')') { args.push(expr()); while (peek() === ',') { i++; args.push(expr()); } }
+        take(')'); return fn(...args);
+      }
+      if (Object.hasOwn(env, t)) return env[t];
+      throw new Error('name ' + t);
+    }
+    throw new Error('token ' + t);
+  };
+  const v = expr();
+  if (i !== tk.length) throw new Error('trailing');
+  return v;
+}
+
+function runCalc(items) {
+  const env = {}, lines = [];
+  for (const it of (Array.isArray(items) ? items : []).slice(0, 30)) {
+    if (!it || typeof it.expr !== 'string') continue;
+    const name = String(it.name || '').replace(/[^\w]/g, '').slice(0, 40);
+    if (!/^[A-Za-z_]/.test(name)) continue;
+    try {
+      const v = evalExpr(it.expr, env);
+      if (Number.isFinite(v)) { env[name] = v; lines.push(`${name} = ${it.expr} = ${Number(v.toPrecision(10))}`); }
+    } catch { /* skip an expression the calculator cannot read */ }
+  }
+  return lines;
+}
+
+// One short non-streaming call; returns the model's text or '' on any failure.
+async function complete(p, system, user, maxTokens, signal) {
+  const anthropic = p.kind === 'anthropic';
+  try {
+    const res = await fetch(anthropic ? 'https://api.anthropic.com/v1/messages' : p.url, {
+      method: 'POST',
+      headers: anthropic
+        ? { 'x-api-key': p.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }
+        : { Authorization: 'Bearer ' + p.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(anthropic
+        ? { model: p.model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }
+        : { model: p.model, max_tokens: maxTokens + 8000, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], ...(p.extra || {}) }),
+      redirect: 'error',
+      signal,
+    });
+    if (!res.ok) return '';
+    const j = await res.json();
+    return anthropic ? (j.content || []).map(c => c.text || '').join('') : (j.choices?.[0]?.message?.content || '');
+  } catch { return ''; }
+}
+
+async function verifiedNumbers(p, question) {
+  const txt = await complete(p, 'You prepare calculations for a corporate finance tutor. Output only the requested JSON.', CALC_PROMPT + '\n\nQUESTION:\n' + question, 1500, AbortSignal.timeout(45000));
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+  if (a < 0 || b <= a) return [];
+  try { return runCalc(JSON.parse(txt.slice(a, b + 1)).calc); } catch { return []; }
+}
+
 const EMPTY = { ru: 'ИИ не вернул ответ. Нажми «Объяснить» ещё раз.', en: 'The AI returned no answer. Press Explain again.', uz: 'AI javob qaytarmadi. Yana bir marta bosing.', ko: 'AI가 답하지 않았습니다. 다시 눌러 주세요.' };
 
 // Calls the provider with streaming on and returns a ReadableStream of plain text.
@@ -143,7 +235,11 @@ export default async function board(request) {
     if (past.length && past[0].role !== 'user') past.shift();
     while (past.length && past[past.length - 1].role !== 'assistant') past.pop();
     system = SYS(language);
-    messages = [...past, { role: 'user', content: 'STUDENT QUESTION:\n' + question }];
+    const calc = await verifiedNumbers(p, question);
+    const checked = calc.length
+      ? '\n\nVERIFIED CALCULATIONS (computed exactly by a calculator; use these numbers, rounded for display — money to 2 decimals — and never recompute them yourself):\n' + calc.join('\n')
+      : '';
+    messages = [...past, { role: 'user', content: 'STUDENT QUESTION:\n' + question + checked }];
     maxTokens = depth === 'complex' ? 8000 : depth === 'quick' ? 2500 : 4500;
   }
 

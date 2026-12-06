@@ -394,7 +394,7 @@ const daysTo = s => Math.round((parseDay(s) - parseDay(todayS)) / 864e5);
 const wd = d => d.toLocaleDateString(LOC,{weekday:'short'});
 const dm = d => d.toLocaleDateString(LOC,{day:'numeric',month:'long'});
 const plural = n => {if(UI==='en')return n===1?'day':'days';const a=Math.abs(n)%100,b=a%10;return a>10&&a<20?'дней':b===1?'день':b>1&&b<5?'дня':'дней'};
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('instant'); /* ?instant: no animation (tests) */
 const sleep = ms => new Promise(r=>setTimeout(r, reduce?0:ms));
 
 $('#dates').innerHTML = [['2026-12-14',tt('Предварительный','Preliminary'),'','edit_calendar'],['2026-12-21',tt('Финал','Final'),'final','flag']].map(([d,l,c,ic])=>{
@@ -426,11 +426,28 @@ const ICONS = {
   chart(x,y,s){return [`M${x-s} ${y+s*.8} L${x+s} ${y+s*.8}`,`M${x-s*.8} ${y+s*.5} L${x-s*.3} ${y} L${x+s*.1} ${y+s*.2} L${x+s*.8} ${y-s*.7}`]}
 };
 const SX=505, SW=465; /* solution column */
+const PZ=480; /* right edge of the picture zone */
+/* the model sometimes writes LaTeX: turn it into plain notation that reads well on the board */
+const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','−':'⁻','n':'ⁿ','(':'⁽',')':'⁾'};
+const supr=t=>{ t=t.trim(); return [...t].every(ch=>SUP[ch])?[...t].map(ch=>SUP[ch]).join(''):'^('+t+')' };
+const par=t=>{ t=t.trim(); let o=t, k=0; while(/\([^()]*\)/.test(o)&&k++<9) o=o.replace(/\([^()]*\)/g,'_'); return /[\s+\-−×·/]/.test(o)?'('+t+')':t };
+const GREEK={alpha:'α',beta:'β',gamma:'γ',delta:'δ',Delta:'Δ',tau:'τ',sigma:'σ',Sigma:'Σ',sum:'Σ',mu:'μ',pi:'π',rho:'ρ',theta:'θ',infty:'∞'};
+function delatex(t){ if(!/[\\{}^]/.test(t)) return t; let s=String(t), k=0; const tex=/\\(?:[dt]?frac|left)/.test(s);
+  s=s.replace(/\\(?:text|mathrm|mathbf|textbf|operatorname)\{([^{}]*)\}/g,'$1');
+  while(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/.test(s)&&k++<12) s=s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/,(m,a,b)=>par(a)+'/'+par(b));
+  s=s.replace(/\\(?:left|right|big|Big|bigg|Bigg)\s*([()[\]|.])/g,(m,b)=>b==='.'?'':b).replace(/\\[{}]/g,'');
+  s=s.replace(/\\times/g,'×').replace(/\\cdot/g,'·').replace(/\\div/g,'÷').replace(/\\approx/g,'≈').replace(/\\(?:leq|le)\b/g,'≤').replace(/\\(?:geq|ge)\b/g,'≥').replace(/\\neq/g,'≠').replace(/\\(?:to|rightarrow|Rightarrow)\b/g,'→')
+   .replace(/\\([%$&#])/g,'$1').replace(/\\[,;:!]|\\quad|\\qquad|~/g,' ');
+  s=s.replace(/\\([A-Za-z]+)/g,(m,w)=>GREEK[w]||w);
+  for(k=0;k<6&&/\^\{[^{}]*\}/.test(s);k++) s=s.replace(/\^\{([^{}]*)\}/g,(m,a)=>supr(a));
+  s=s.replace(/\^(\d+|n)(?![\w.])/g,(m,a)=>[...a].map(ch=>SUP[ch]).join('')).replace(/_\{([^{}]*)\}/g,'_$1').replace(/[{}]/g,'');
+  if(tex) s=s.replace(/([A-Za-z0-9)⁰-⁹ⁿ])\s*\[/g,'$1 × [').replace(/\[\s+/g,'[').replace(/\s+\]/g,']').replace(/ - /g,' − ');
+  return s.replace(/\s{2,}/g,' ').trim() }
 
 function makeBoard(svg){
   const B={say:null}; let ctx=null;
   function fresh(anim){ if(ctx) ctx.dead=true; svg.replaceChildren(); mk('rect',{x:0,y:0,width:1000,height:600,fill:'url(#dots)'},svg);
-    ctx={layer:mk('g',{},svg),anim:!!anim&&!reduce,tl:null,placed:[],sy:84,steps:0,dead:false,last:null,skel:null}; ctx.pen=mk('circle',{class:'pen',r:5.5,cx:0,cy:0},svg); return ctx }
+    ctx={layer:mk('g',{},svg),anim:!!anim&&!reduce,tl:null,placed:[],boxes:[],sy:84,steps:0,dead:false,last:null,skel:null}; ctx.pen=mk('circle',{class:'pen',r:5.5,cx:0,cy:0},svg); return ctx }
   const live=c=>c.anim&&!c.dead;
   const wait=(c,ms)=>live(c)?new Promise(r=>setTimeout(r,ms)):Promise.resolve();
   function appear(c,node,ms=300){ if(!live(c)) return Promise.resolve(); node.style.opacity=0; node.style.transform='translateY(6px)'; node.getBoundingClientRect(); node.style.transition=`opacity ${ms}ms ease, transform ${ms}ms ease`; node.style.opacity=1; node.style.transform='none'; return wait(c,ms*.7) }
@@ -473,60 +490,70 @@ function makeBoard(svg){
     const lastW=tw(F[F.length-1],fs,500,true), own=!!result&&lastW+14+rw>iw;
     return {fs,L,F,rw,own,h:23*(L.length+F.length)+(own?52:32)};
   }
+  /* frames (BOX) grow to hold the text written inside them */
+  const boxAt=(c,x,y)=>{ for(let i=c.boxes.length-1;i>=0;i--){ const b=c.boxes[i]; if(x>=b.x-2&&x<b.x+b.w&&y>=b.y-2&&y<b.y+b.h) return b } return null };
+  function grow(c,t){ const b=boxAt(c,t.x+1,t.y+1); if(!b) return; const need=t.y+t.h+12-b.y; if(need>b.h){ b.h=Math.min(need,598-b.y); b.r.setAttribute('height',b.h); b.r.setAttribute('rx',Math.min(16,b.h/2)) } }
   /* where the answer card goes: under the steps, or bottom-left under the picture when the right column is full */
   function ansLayout(c,s){ const lay=(X,W)=>{ const lines=wrapText(s,17.5,W-70,600); return {X,W,lines,h:Math.max(58,28+lines.length*24)} };
     if(!c.steps){ const a=lay(30,940); a.y=Math.max(500,600-a.h-12); if(a.y+a.h>594) a.y=594-a.h; a.ok=true; return a }
     const r=lay(SX,SW); r.y=c.sy; if(r.y+r.h<=594){ r.ok=true; return r }
     const l=lay(30,445); l.y=594-l.h; const box={x1:30,y1:l.y-6,x2:475,y2:594}; if(!c.placed.some(q=>hit(box,q))){ l.ok=true; return l }
     r.ok=false; r.y=594-r.h; return r }
-  B.fits=l=>{ const p=l.split('|').map(s=>s.trim()), k=p[0].toUpperCase(); if(!ctx||!ctx.steps) return true;
+  B.fits=l=>{ const p=l.split('|').map(s=>delatex(s.trim())), k=p[0].toUpperCase(); if(!ctx||!ctx.steps) return true;
     if(k==='STEP') return ctx.sy+stepHeight(p[1]||'',p[2]||'',p[3]||'').h<=594;
     if(k==='ANSWER') return ansLayout(ctx,p.slice(1).join(' ')).ok; return true };
   async function cmd(c,raw){
-    const p=String(raw).split('|').map(s=>s.trim()); const k=p[0].toUpperCase();
+    const p=String(raw).split('|').map(s=>delatex(s.trim())); const k=p[0].toUpperCase(); const lim=c.wide?985:PZ;
     switch(k){
+     case 'WIDE': c.wide=true; return;
      case 'CLEAR': return;
      case 'TITLE': { const s=p[1]||''; let size=28; while(size>16&&tw(s,size,500)>930) size--; const t=text(c,32,50,s,{size,weight:500,maxw:2000}); await typeAll(c,t.node);
         await line(c,'M32 70 L968 70','var(--c-line)',1.2); return; }
      case 'SAY': return B.say?.(p.slice(1).join(' | '));
-     case 'TEXT': { const t=text(c,num(p[1],60,0,990),num(p[2],120,20,596),p[3]||'',{size:Math.max(16,Math.min(28,num(p[4],18,10,40))),color:INK[cn(p[5])],maxw:p[6]?num(p[6],200,40,960):0,avoid:true}); return typeAll(c,t.node); }
-     case 'FORMULA': { const x=num(p[1],40,0,900), y=num(p[2],150,30,590), s0=p[3]||''; let size=Math.max(15,Math.min(22,num(p[4],20,10,40))); while(size>10&&tw(s0,size,500,true)>975-x-24) size-=.5;
-        const w=tw(s0,size,500,true)+24, h=size+18, dy=room(c,x,y-size-6,w,h); claim(c,x,y+dy-size-6,w,h); const g=mk('g',{},c.layer);
-        mk('rect',{x,y:y+dy-size-6,width:w,height:h,rx:10,fill:'var(--k-surface)',stroke:'var(--c-line)'},g);
-        const t=mk('text',{x:x+12,y:y+dy+5,'font-size':size,'font-weight':500,class:'mono',fill:p[5]?INK[cn(p[5])]:'var(--c-ink)'},g); t.textContent=s0; return appear(c,g); }
-     case 'BOX': { const x=num(p[1],40,0,990),y=num(p[2],100,0,590),w=num(p[3],160,10,1000-x),h=num(p[4],70,10,600-y),col=cn(p[6]); const g=mk('g',{},c.layer);
-        mk('rect',{x,y,width:w,height:h,rx:Math.min(16,h/2),fill:TINT[col],'fill-opacity':.55,stroke:INK[col],'stroke-opacity':.55,'stroke-width':1.2},g);
-        if(p[5]){ const big=h>=48; text(c,big?x+16:x+w/2,big?y+26:y+h/2+5,p[5],{size:15,weight:600,color:INK[col],maxw:w-24,anchor:big?'start':'middle',parent:g}) }
+     case 'TEXT': { const fs=Math.max(16,Math.min(28,num(p[4],18,10,40))), tx=Math.min(num(p[1],60,0,990),Math.max(30,lim-Math.min(tw(p[3]||'',fs,400),260))), bx0=boxAt(c,Math.min(num(p[1],60,0,990),lim-1),num(p[2],120,20,596)-fs*.5), mw=Math.min(p[6]?Math.min(num(p[6],200,40,960),lim-tx):lim-tx, bx0?bx0.x+bx0.w-12-tx:1e4); const t=text(c,tx,num(p[2],120,20,596),p[3]||'',{size:fs,color:INK[cn(p[5])],maxw:Math.max(60,mw),avoid:true}); grow(c,t); return typeAll(c,t.node); }
+     case 'FORMULA': { const s0=p[3]||''; let size=Math.max(15,Math.min(22,num(p[4],20,10,40))); const x=Math.min(num(p[1],40,0,900),Math.max(30,lim-24-Math.min(tw(s0,size,500,true),lim-54))), y=num(p[2],150,30,590), room0=lim-x-24; while(size>13&&tw(s0,size,500,true)>room0) size-=.5;
+        const FL=wrapText(s0,size,room0,500,true), lh=size+7, w=Math.min(lim-x,Math.max(...FL.map(l=>tw(l,size,500,true)))+24), h=size+18+lh*(FL.length-1), dy=room(c,x,y-size-6,w,h); claim(c,x,y+dy-size-6,w,h); const g=mk('g',{},c.layer);
+        mk('rect',{x,y:y+dy-size-6,width:w,height:h,rx:10,fill:'var(--k-surface)',stroke:'var(--c-line)'},g); await appear(c,g,200);
+        for(let i=0;i<FL.length;i++){ const t=mk('text',{x:x+12,y:y+dy+5+i*lh,'font-size':size,'font-weight':500,class:'mono',fill:p[5]?INK[cn(p[5])]:'var(--c-ink)'},g); await type(c,t,FL[i]) } return; }
+     case 'BOX': { const x=Math.min(num(p[1],40,0,990),lim-60),y0=num(p[2],100,0,590),w=Math.min(num(p[3],160,10,1000-x),lim-x),h=num(p[4],70,10,600-y0),y=y0+room(c,x,y0,w,h),col=cn(p[6]); const g=mk('g',{},c.layer);
+        const br=mk('rect',{x,y,width:w,height:h,rx:Math.min(16,h/2),fill:TINT[col],'fill-opacity':.55,stroke:INK[col],'stroke-opacity':.55,'stroke-width':1.2},g);
+        c.boxes.push({r:br,x,y,w,h}); if(p[5]){ const big=h>=48, lb=text(c,big?x+16:x+w/2,big?y+26:y+h/2+5,p[5],{size:15,weight:600,color:INK[col],maxw:w-24,anchor:big?'start':'middle',parent:g}); grow(c,lb) }
         return appear(c,g); }
-     case 'CIRCLE': { const x=num(p[1],500,0,1000),y=num(p[2],300,0,600),r=num(p[3],30,3,300),col=cn(p[5]); const g=mk('g',{},c.layer);
+     case 'CIRCLE': { const r=num(p[3],30,3,300),x=Math.min(num(p[1],500,0,1000),lim-r),y=num(p[2],300,0,600),col=cn(p[5]); const g=mk('g',{},c.layer);
         mk('circle',{cx:x,cy:y,r,fill:TINT[col],stroke:INK[col],'stroke-width':1.5},g); if(p[4]) text(c,x,y+5,p[4],{size:14,weight:500,color:INK[col],anchor:'middle',maxw:r*2,parent:g,noclaim:true}); return appear(c,g); }
-     case 'LINE': return line(c,`M${num(p[1],0,0,1000)} ${num(p[2],0,0,600)} L${num(p[3],0,0,1000)} ${num(p[4],0,0,600)}`,INK[cn(p[5])],num(p[6],2.2,1,8));
-     case 'ARROW': { const x1=num(p[1],0,0,1000),y1=num(p[2],0,0,600),x2=num(p[3],0,0,1000),y2=num(p[4],0,0,600),col=cn(p[6]),a=Math.atan2(y2-y1,x2-x1),h=11;
+     case 'LINE': return line(c,`M${Math.min(num(p[1],0,0,1000),lim)} ${num(p[2],0,0,600)} L${Math.min(num(p[3],0,0,1000),lim)} ${num(p[4],0,0,600)}`,INK[cn(p[5])],num(p[6],2.2,1,8));
+     case 'ARROW': { const x1=Math.min(num(p[1],0,0,1000),lim),y1=num(p[2],0,0,600),x2=Math.min(num(p[3],0,0,1000),lim),y2=num(p[4],0,0,600),col=cn(p[6]),a=Math.atan2(y2-y1,x2-x1),h=11;
         await line(c,`M${x1} ${y1} L${x2-Math.cos(a)*6} ${y2-Math.sin(a)*6}`,INK[col],2.2);
         const hd=mk('path',{d:`M${x2} ${y2} L${x2-h*Math.cos(a-.42)} ${y2-h*Math.sin(a-.42)} L${x2-h*Math.cos(a+.42)} ${y2-h*Math.sin(a+.42)} Z`,fill:INK[col]},c.layer); await appear(c,hd,150);
         if(p[5]){ const g=pill(c,(x1+x2)/2,(y1+y2)/2-16,p[5],col); await appear(c,g) } return; }
      case 'HIGHLIGHT': { const r=mk('rect',{x:num(p[1],0,0,1000),y:num(p[2],0,0,600),width:num(p[3],100,4,1000),height:num(p[4],30,4,600),rx:8,fill:'var(--hl)'}); c.layer.insertBefore(r,c.layer.firstChild); return appear(c,r); }
-     case 'TIMELINE': { const x=num(p[1],60,0,980),y=num(p[2],300,40,580),w=num(p[3],420,40,1000-x),n=Math.round(num(p[4],5,1,40)),labs=(p[5]||'').split(',').map(s=>s.trim()),hasL=labs.some(Boolean);
+     case 'TIMELINE': { const x=Math.min(num(p[1],60,0,980),lim-120),y=num(p[2],300,40,580),w=Math.min(num(p[3],420,40,1000-x),lim-12-x),n=Math.round(num(p[4],5,1,40)),labs=(p[5]||'').split(',').map(s=>s.trim()),hasL=labs.some(Boolean);
         c.tl={x,y,w,n}; claim(c,x-6,y-6,w+12,36); await line(c,`M${x} ${y} L${x+w} ${y}`,'var(--c-axis)',2);
         const g=mk('g',{},c.layer);
         for(let i=0;i<=n;i++){ const tx=x+w*i/n; mk('circle',{cx:tx,cy:y,r:3.6,fill:'var(--c-ink)'},g);
           const lab=hasL?(labs[i]||''):(n<=12||i%Math.ceil(n/12)===0||i===n?String(i):''); if(lab) text(c,tx,y+27,lab,{size:16,color:'var(--c-soft)',anchor:'middle',maxw:2000,parent:g,noclaim:true}) }
         return appear(c,g); }
      case 'CF': { const tl=c.tl; if(!tl) return; const t=num(p[1],0,0,tl.n), a=parseFloat(String(p[2]).replace(/−/g,'-').replace(/[^0-9.\-]/g,''))||0, up=a>=0, col=cn(p[4]||(up?'green':'red')), tx=tl.x+tl.w*t/tl.n;
-        const y0=up?tl.y-9:tl.y+34, L=up?Math.max(16,Math.min(num(p[5],70,20,240)*.9,y0-106)):Math.max(16,Math.min(num(p[5],70,20,240)*.9,560-y0)), y1=up?y0-L:y0+L;
+        const y0=up?tl.y-9:tl.y+34, maxL=up?y0-106:560-y0, L0=Math.max(16,Math.min(num(p[5],70,20,240)*.9,maxL)), lab=p[3]||p[2], pw=tw(lab,16,600)+20;
+        /* pick an arrow length whose label lands on free space (neighbouring labels stagger instead of overlapping) */
+        const free=Lc=>{ const y1c=up?y0-Lc:y0+Lc, cy=up?y1c-16:y1c+16, px=Math.max(4,Math.min(996-pw,tx-pw/2));
+          const box={x1:px-2,y1:cy-16,x2:px+pw+2,y2:cy+16}, shaft={x1:tx-3,y1:Math.min(y0,y1c),x2:tx+3,y2:Math.max(y0,y1c)};
+          return !c.placed.some(q=>hit(box,q)||hit(shaft,q)) };
+        let L=L0; for(let d=0;d<=240;d+=8){ const a=L0-d, b=L0+d; if(a>=18&&free(a)){ L=a; break } if(d&&b<=maxL&&free(b)){ L=b; break } }
+        const y1=up?y0-L:y0+L;
         claim(c,tx-8,Math.min(y0,y1),16,L);
         await line(c,`M${tx} ${y0} L${tx} ${y1+(up?7:-7)}`,INK[col],2.6);
         const hd=mk('path',{d:`M${tx-7} ${y1+(up?9:-9)} L${tx} ${y1} L${tx+7} ${y1+(up?9:-9)} Z`,fill:INK[col]},c.layer); await appear(c,hd,120);
-        const g=pill(c,tx,up?y1-16:y1+16,p[3]||p[2],col); return appear(c,g); }
-     case 'COINS': { const x=num(p[1],100,30,970),y=num(p[2],300,40,590),n=Math.round(num(p[3],3,1,12)),col=cn(p[5]||'orange');
+        const g=pill(c,tx,up?y1-16:y1+16,lab,col); return appear(c,g); }
+     case 'COINS': { const x=Math.min(num(p[1],100,30,970),lim-26),y=num(p[2],300,40,590),n=Math.round(num(p[3],3,1,12)),col=cn(p[5]||'orange');
         for(let i=0;i<n;i++){ const e=mk('ellipse',{cx:x,cy:y-i*7,rx:22,ry:7,fill:TINT[col],stroke:INK[col],'stroke-width':1.5},c.layer); await appear(c,e,90) }
         claim(c,x-24,y-n*7-8,48,n*7+16); if(p[4]){ const t=text(c,x,y+26,p[4],{size:14,weight:500,color:INK[col],anchor:'middle',maxw:200}); await appear(c,t.node) } return; }
-     case 'BAR': { const x=num(p[1],100,0,990),base=num(p[2],500,20,600),w=num(p[3],50,4,400),h=num(p[4],100,2,560),col=cn(p[6]||'blue');
+     case 'BAR': { const w=num(p[3],50,4,400),x=Math.min(num(p[1],100,0,990),lim-w),base=num(p[2],500,20,600),h=num(p[4],100,2,560),col=cn(p[6]||'blue');
         const r=mk('rect',{x,y:base-h,width:w,height:h,rx:8,fill:TINT[col],stroke:INK[col],'stroke-width':1.4},c.layer); claim(c,x,base-h,w,h);
         if(live(c)){ r.setAttribute('y',base); r.setAttribute('height',0); r.getBoundingClientRect(); r.style.transition='y .5s ease-out, height .5s ease-out'; r.setAttribute('y',base-h); r.setAttribute('height',h); await wait(c,500) }
         if(p[5]){ const t=text(c,x+w/2,base-h-10,p[5],{size:15,weight:600,color:INK[col],anchor:'middle',maxw:2000}); await appear(c,t.node) } return; }
-     case 'TABLE': { const x=num(p[1],40,0,960),y=num(p[2],100,20,580),rows=(p[3]||'').split('/').map(r=>r.split(';').map(s=>s.trim())),cols=Math.max(...rows.map(r=>r.length)),col=cn(p[5]);
-        let cw=num(p[4],130,30,600); if(x+cw*cols>985) cw=(985-x)/cols; const rh=32, W=cw*cols, H=rh*rows.length; claim(c,x,y,W,H);
+     case 'TABLE': { const x=Math.min(num(p[1],40,0,960),lim-160),y=num(p[2],100,20,580),rows=(p[3]||'').split('/').map(r=>r.split(';').map(s=>s.trim())),cols=Math.max(...rows.map(r=>r.length)),col=cn(p[5]);
+        let cw=num(p[4],130,30,600); if(x+cw*cols>lim) cw=(lim-x)/cols; const rh=32, W=cw*cols, H=rh*rows.length; claim(c,x,y,W,H);
         const g=mk('g',{},c.layer);
         mk('rect',{x,y,width:W,height:H,rx:12,fill:'var(--c-surface)',stroke:'var(--c-line)'},g);
         mk('path',{d:`M${x+.5} ${y+rh} L${x+.5} ${y+12} Q${x+.5} ${y+.5} ${x+12} ${y+.5} L${x+W-12} ${y+.5} Q${x+W-.5} ${y+.5} ${x+W-.5} ${y+12} L${x+W-.5} ${y+rh} Z`,fill:'var(--k-blue)'},g);
@@ -536,7 +563,7 @@ function makeBoard(svg){
             const right=i>0, tx=right?x+(i+1)*cw-12:x+i*cw+12; const t=mk('text',{x:tx,y:y+r*rh+21.5,'font-size':size,'font-weight':head?600:400,'text-anchor':right?'end':'start',fill:head?'var(--c-blue)':INK[col]},rg); t.textContent=cell });
           await appear(c,rg,160) }
         return; }
-     case 'ICON': { const kind=(p[3]||'doc').toLowerCase(),f=ICONS[kind]||ICONS.doc,s=Math.max(14,Math.min(46,num(p[5],36,14,90)*.8)),R=s*1.25,x=Math.max(R+6,Math.min(994-R,num(p[1],100,0,1000))),y=Math.max(R+78,Math.min(560-R,num(p[2],150,0,600))),col=cn(p[6]||'blue');
+     case 'ICON': { const kind=(p[3]||'doc').toLowerCase(),f=ICONS[kind]||ICONS.doc,s=Math.max(14,Math.min(46,num(p[5],36,14,90)*.8)),R=s*1.25,x=Math.max(R+6,Math.min(lim-R,num(p[1],100,0,1000))),y=Math.max(R+78,Math.min(560-R,num(p[2],150,0,600))),col=cn(p[6]||'blue');
         claim(c,x-R,y-R,2*R,2*R); const g=mk('g',{},c.layer);
         mk('circle',{cx:x,cy:y,r:R,fill:TINT[col]},g); mk('path',{d:f(x,y,s*.62).join(' '),fill:'none',stroke:INK[col],'stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'},g);
         await appear(c,g); if(p[4]){ const t=text(c,x,y+R+22,p[4],{size:15,weight:500,color:'var(--c-ink)',anchor:'middle',maxw:240}); await appear(c,t.node) } return; }
@@ -753,7 +780,7 @@ const QUICK=UI==='en'?['Law of One Price with a picture','The three rules of tim
 $('#quick').innerHTML=QUICK.map(q=>`<button class="chip" type="button" data-q="${esc(q)}"><span class="ms" style="font-size:16px">auto_awesome</span>${esc(q)}</button>`).join('');
 $('#quick').onclick=e=>{ const b=e.target.closest('.chip'); if(b) ask(b.dataset.q) };
 $('#lang').value=store.get('lang',UI); $('#lang').onchange=()=>store.set('lang',$('#lang').value);
-const WELCOME=['TITLE|'+tt('Финал 21 декабря · главы 3, 4, 6, 7, 8','Final on December 21 · chapters 3, 4, 6, 7, 8'),
+const WELCOME=['WIDE','TITLE|'+tt('Финал 21 декабря · главы 3, 4, 6, 7, 8','Final on December 21 · chapters 3, 4, 6, 7, 8'),
  'ICON|110|170|bank|'+tt('Гл. 3 · NPV','Ch. 3 · NPV')+'|40|blue','ICON|300|170|clock|'+tt('Гл. 4 · время','Ch. 4 · time')+'|40|green','ICON|490|170|doc|'+tt('Гл. 6 · облигации','Ch. 6 · bonds')+'|40|orange','ICON|680|170|chart|'+tt('Гл. 7 · NPV и IRR','Ch. 7 · NPV, IRR')+'|40|red','ICON|870|170|factory|'+tt('Гл. 8 · FCF','Ch. 8 · FCF')+'|40|blue',
  'TIMELINE|120|420|760|3|'+tt('сегодня','today')+',1,2,3','CF|0|-100|−$100|red|50','CF|1|40|+$40|green|55','CF|2|40|+$40|green|55','CF|3|50|+$50|green|75',
  'TEXT|120|566|'+tt('Напиши задачу в чат — ИИ решит её и нарисует по шагам.','Type a problem in the chat — the AI solves it and draws it step by step.')+'|24|blue|760'];
