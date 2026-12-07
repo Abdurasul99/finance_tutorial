@@ -96,7 +96,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 [hidden]{display:none!important}
 
 /* chapter picker */
-.chgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.chgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
 .chcard{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;transition:background .15s,border-color .15s}
 .chcard:hover{border-color:var(--outline)}
 .chcard .num{grid-row:span 2;width:44px;height:44px;border-radius:14px;background:var(--s2);display:grid;place-items:center;font-weight:600;font-size:17px}
@@ -246,7 +246,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 .note.err{color:var(--red)}
 
 /* practice */
-.prow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.prow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
 .pcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
 .pcard b{font-weight:500}
 .pcard small{color:var(--mute);float:right}
@@ -274,6 +274,29 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 .aiq:empty{display:none}
 .aiq .qc{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
 
+/* problem bank */
+.bk{display:grid;gap:14px}
+.bq{border-radius:24px;display:flex;flex-direction:column;gap:12px}
+.bq .top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bq .id{font:600 15px 'Google Sans Code',ui-monospace,monospace;background:var(--primary);color:var(--on-primary,#fff);border-radius:10px;padding:3px 10px}
+.bq .ru{line-height:1.6;font-size:16px;margin:0}
+.bq details>summary{cursor:pointer;color:var(--primary);font-weight:500;font-size:14px;list-style:none;display:flex;gap:6px;align-items:center}
+.bq details>summary::-webkit-details-marker{display:none}
+.bq .en{white-space:pre-wrap;line-height:1.55;font-size:14.5px;color:var(--soft);background:var(--s1);border-radius:14px;padding:12px 14px;margin:8px 0 0}
+.btab{border-collapse:collapse;font-size:14px;font-family:'Google Sans Code',ui-monospace,monospace;display:block;overflow-x:auto;max-width:100%}
+.btab td{border:1px solid var(--line);padding:5px 10px;white-space:nowrap}
+.btab tr:first-child td{background:var(--s2);font-weight:600}
+.bsteps{counter-reset:s;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.bsteps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+.bsteps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--s2);font-weight:600;font-size:14px}
+.bsteps b{font-weight:500;display:block}
+.bsteps code{display:block;font:14px/1.5 'Google Sans Code',ui-monospace,monospace;color:var(--soft);white-space:pre-wrap;word-break:break-word}
+.bsteps i{font-style:normal;font-weight:600;color:var(--primary)}
+.bans{display:flex;gap:10px;align-items:flex-start;background:var(--gc);color:var(--on-gc);border-radius:16px;padding:12px 14px;font-weight:500;line-height:1.5}
+.bq .acts{display:flex;gap:6px;flex-wrap:wrap}
+.bq.done{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.bsearch{border:1px solid var(--outline);border-radius:14px;padding:9px 14px;font-size:15px;background:var(--surface);min-width:220px}
+
 /* sheet */
 .sheet{columns:2 380px;column-gap:16px}
 .sheet .card{break-inside:avoid;margin-bottom:16px}
@@ -288,7 +311,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 .day input{width:22px;height:22px;accent-color:var(--primary)}
 .day.past{opacity:.55}
 
-@media(max-width:1180px){.chgrid,.prow{grid-template-columns:repeat(5,minmax(176px,1fr));overflow-x:auto;padding-bottom:6px}.recipe{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
+@media(max-width:1180px){.chgrid,.prow{grid-template-columns:repeat(4,minmax(176px,1fr));overflow-x:auto;padding-bottom:6px}.recipe{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
 @media(max-width:1020px){.pbody,.tutor,.g2,.g2b{grid-template-columns:minmax(0,1fr)}.steps{max-height:none}.chat{position:static;height:auto;min-height:520px}.conv{max-height:420px}}
 @media(max-width:760px){
  .app{grid-template-columns:minmax(0,1fr)}
@@ -313,6 +336,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
     <div class="nav">
       <button class="navb" data-view="learn"><span class="ind"><span class="ms">menu_book</span></span><span data-en="Learn">Учить</span></button>
       <button class="navb" data-view="tutor"><span class="ind"><span class="ms">draw</span></span><span data-en="AI tutor">ИИ-доска</span></button>
+      <button class="navb" data-view="bank"><span class="ind"><span class="ms">assignment</span></span><span data-en="Problems">Задачи</span></button>
       <button class="navb" data-view="practice"><span class="ind"><span class="ms">quiz</span></span><span data-en="Practice">Практика</span></button>
       <button class="navb" data-view="sheet"><span class="ind"><span class="ms">description</span></span><span data-en="Cheat sheet">Шпаргалка</span></button>
       <button class="navb" data-view="plan"><span class="ind"><span class="ms">event_note</span></span><span data-en="Plan">План</span></button>
@@ -323,7 +347,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
     <header class="topbar">
       <div>
         <h1 data-en="Corporate Finance Final">Финал по корпоративным финансам</h1>
-        <p class="sub" data-en="Chapters 3, 4, 6, 7, 8 · course slides: Berk &amp; DeMarzo · examples: Ross 12e">Главы 3, 4, 6, 7, 8 · слайды курса: Berk &amp; DeMarzo · примеры: Ross 12e</p>
+        <p class="sub" data-en="Chapters 3, 4, 6, 7 · course slides and problems: Berk &amp; DeMarzo">Главы 3, 4, 6, 7 · слайды и задачи курса: Berk &amp; DeMarzo</p>
       </div>
       <div class="tright"><div id="dates" class="tright"></div><div class="seg" role="group" aria-label="Language"><button type="button" data-ui="ru">RU</button><button type="button" data-ui="en">EN</button></div></div>
     </header>
@@ -345,7 +369,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
         </div>
         <aside class="chat">
           <div class="hd"><span class="av"><span class="ms fi">auto_awesome</span></span><div><b data-en="AI tutor">ИИ-репетитор</b><div class="muted" style="font-size:12.5px" data-en="Solves and draws step by step">Решает и рисует по шагам</div></div><span class="status" id="status" data-en="ready">готов</span></div>
-          <div class="conv" id="conv"><p class="empty" data-en="Paste a problem or ask about any topic of chapters 3, 4, 6, 7, 8. The tutor draws the picture on the left and explains every step here.">Вставь задачу или спроси про любую тему глав 3, 4, 6, 7, 8. ИИ нарисует картинку слева и объяснит каждый шаг здесь.</p></div>
+          <div class="conv" id="conv"><p class="empty" data-en="Paste a problem or ask about any topic of chapters 3, 4, 6, 7. The tutor draws the picture on the left and explains every step here.">Вставь задачу или спроси про любую тему глав 3, 4, 6, 7. ИИ нарисует картинку слева и объяснит каждый шаг здесь.</p></div>
           <div class="composer">
             <div class="chips" id="quick"></div>
             <form class="inbox" id="askForm">
@@ -363,6 +387,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
       </div>
     </section>
 
+    <section id="v-bank" hidden></section>
     <section id="v-practice" hidden></section>
     <section id="v-sheet" hidden></section>
     <section id="v-plan" hidden></section>
@@ -372,6 +397,7 @@ main{padding:22px clamp(16px,3vw,44px) 80px;max-width:1400px;width:100%}
 <script type="module">
 import {CH as CH0,QS as QS0,PLAN as PLAN0,EN,QS_EN,PLAN_EN} from './final-course.mjs';
 import {LESSONS} from './lessons.mjs';
+import {BANK} from './bank.mjs';
 {
 /* ---------------- helpers ---------------- */
 const $ = s => document.querySelector(s);
@@ -608,13 +634,13 @@ function makeBoard(svg){
 }
 
 /* ---------------- views ---------------- */
-const VIEWS=['learn','tutor','practice','sheet','plan'];
+const VIEWS=['learn','tutor','bank','practice','sheet','plan'];
 function show(v){ if(!VIEWS.includes(v)) v='learn'; VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
   document.querySelectorAll('.navb[data-view]').forEach(b=>{ if(b.dataset.view===v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current') }); store.set('view',v) }
 document.querySelectorAll('.navb[data-view]').forEach(b=>b.onclick=()=>{ show(b.dataset.view); window.scrollTo({top:0}) });
 
 /* ---------------- learn ---------------- */
-const CHIC={3:'balance',4:'schedule',6:'receipt_long',7:'rule',8:'factory'};
+const CHIC={3:'balance',4:'schedule',6:'receipt_long',7:'rule'};
 let chSel=store.get('ch',3), exSel=store.get('ex',{});
 let player=null;
 function renderLearn(){
@@ -627,7 +653,7 @@ function renderLearn(){
     <div class="eyebrow"><span class="ms fi" style="font-size:18px">${CHIC[c.n]}</span>${tt('Глава','Chapter')} ${c.n} · ${tt('главная идея','the big idea')}</div>
     <h2>${esc(c.t)}</h2>
     <p class="big">${esc(L.big)}</p>
-    <div class="srcs"><span class="tag"><span class="ms">slideshow</span>${esc(c.pp)}</span>${c.n>=7?`<span class="tag"><span class="ms">info</span>${tt('в слайдах этой главы нет — примеры из книги Ross','not in your slides — examples from the Ross book')}</span>`:''}</div>
+    <div class="srcs"><span class="tag"><span class="ms">slideshow</span>${esc(c.pp)}</span></div>
   </section>
   <div class="g2">
     <div class="card about"><h3><span class="ms">auto_stories</span>${tt('О чём глава — научно, но просто','What the chapter is about — scientific but simple')}</h3>${L.intro.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
@@ -776,14 +802,47 @@ const autoGrow=()=>{ const t=$('#q'); t.style.height='auto'; t.style.height=Math
 $('#askForm').onsubmit=e=>{ e.preventDefault(); if(busy){ ctrl?.abort(); return } const q=$('#q').value.trim(); if(q){ ask(q); $('#q').value=''; autoGrow() } };
 $('#q').addEventListener('input',autoGrow);
 $('#q').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); $('#askForm').requestSubmit() } });
-const QUICK=UI==='en'?['Law of One Price with a picture','The three rules of time travel','Annuity vs perpetuity','Why bond prices fall when yields rise','NPV vs IRR: when IRR misleads','Free cash flow step by step','What is most likely on the exam?']:['Закон единой цены на картинке','Три правила «путешествия во времени»','Аннуитет и перпетуитет','Почему цена облигации падает при росте YTM','NPV vs IRR: когда IRR обманывает','Free cash flow по шагам','Что чаще всего бывает на экзамене?'];
+const QUICK=UI==='en'?['Law of One Price with a picture','The three rules of time travel','Annuity vs perpetuity','Why bond prices fall when yields rise','NPV vs IRR: when IRR misleads','Incremental IRR step by step','What is most likely on the exam?']:['Закон единой цены на картинке','Три правила «путешествия во времени»','Аннуитет и перпетуитет','Почему цена облигации падает при росте YTM','NPV vs IRR: когда IRR обманывает','Incremental IRR по шагам','Что чаще всего бывает на экзамене?'];
 $('#quick').innerHTML=QUICK.map(q=>`<button class="chip" type="button" data-q="${esc(q)}"><span class="ms" style="font-size:16px">auto_awesome</span>${esc(q)}</button>`).join('');
 $('#quick').onclick=e=>{ const b=e.target.closest('.chip'); if(b) ask(b.dataset.q) };
 $('#lang').value=store.get('lang',UI); $('#lang').onchange=()=>store.set('lang',$('#lang').value);
-const WELCOME=['WIDE','TITLE|'+tt('Финал 21 декабря · главы 3, 4, 6, 7, 8','Final on December 21 · chapters 3, 4, 6, 7, 8'),
- 'ICON|110|170|bank|'+tt('Гл. 3 · NPV','Ch. 3 · NPV')+'|40|blue','ICON|300|170|clock|'+tt('Гл. 4 · время','Ch. 4 · time')+'|40|green','ICON|490|170|doc|'+tt('Гл. 6 · облигации','Ch. 6 · bonds')+'|40|orange','ICON|680|170|chart|'+tt('Гл. 7 · NPV и IRR','Ch. 7 · NPV, IRR')+'|40|red','ICON|870|170|factory|'+tt('Гл. 8 · FCF','Ch. 8 · FCF')+'|40|blue',
+const WELCOME=['WIDE','TITLE|'+tt('Финал 21 декабря · главы 3, 4, 6, 7','Final on December 21 · chapters 3, 4, 6, 7'),
+ 'ICON|140|170|bank|'+tt('Гл. 3 · NPV','Ch. 3 · NPV')+'|40|blue','ICON|380|170|clock|'+tt('Гл. 4 · время','Ch. 4 · time')+'|40|green','ICON|620|170|doc|'+tt('Гл. 6 · облигации','Ch. 6 · bonds')+'|40|orange','ICON|860|170|chart|'+tt('Гл. 7 · NPV и IRR','Ch. 7 · NPV, IRR')+'|40|red',
  'TIMELINE|120|420|760|3|'+tt('сегодня','today')+',1,2,3','CF|0|-100|−$100|red|50','CF|1|40|+$40|green|55','CF|2|40|+$40|green|55','CF|3|50|+$50|green|75',
  'TEXT|120|566|'+tt('Напиши задачу в чат — ИИ решит её и нарисует по шагам.','Type a problem in the chat — the AI solves it and draws it step by step.')+'|24|blue|760'];
+
+/* ---------------- problem bank (Berk & DeMarzo solutions manual) ---------------- */
+let bFilter=store.get('bf',0), bQuery='';
+const bDone=store.get('bank',{});
+const tabHTML=t=>t?`<table class="btab">${t.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`:'';
+function bankCards(){
+  const q=bQuery.trim().toLowerCase();
+  return BANK.filter(b=>(!bFilter||b.ch===bFilter)&&(!q||b.id.toLowerCase().includes(q)||b.ru.toLowerCase().includes(q)||b.en.toLowerCase().includes(q))).map(b=>`<div class="card bq ${bDone[b.id]?'done':''}" data-b="${esc(b.id)}">
+   <div class="top"><span class="id">${esc(b.id)}</span><span class="tag blue">${tt('Глава','Chapter')} ${b.ch}</span>${bDone[b.id]?`<span class="tag green"><span class="ms">check</span>${tt('решено','solved')}</span>`:''}</div>
+   ${UI==='en'?`<p class="en" style="margin:0">${esc(b.en)}</p>`:`<p class="ru">${esc(b.ru)}</p><details><summary><span class="ms" style="font-size:18px">translate</span>Условие в оригинале (English)</summary><p class="en">${esc(b.en)}</p></details>`}
+   ${tabHTML(b.table)}
+   <div class="acts"><button class="btn outlined" data-bs="1"><span class="ms">visibility</span>${tt('Решение','Solution')}</button><button class="btn tonal" data-bd="1"><span class="ms">draw</span>${tt('Разбор на доске','Solve on the canvas')}</button><button class="btn text" data-bm="1"><span class="ms">${bDone[b.id]?'undo':'task_alt'}</span>${bDone[b.id]?tt('Снять отметку','Unmark'):tt('Решил сам','I solved it')}</button></div>
+   <div class="bsol" hidden><ol class="bsteps">${b.steps.map(s=>`<li><div><b>${esc(s.h)}</b>${s.f||s.r?`<code>${esc(s.f)}${s.f&&s.r?' = ':''}<i>${esc(s.r)}</i></code>`:''}</div></li>`).join('')}</ol><div class="bans" style="margin-top:10px"><span class="ms fi">check_circle</span><span>${esc(b.ans)}</span></div></div>
+  </div>`).join('')||`<p class="muted">${tt('Ничего не найдено.','Nothing found.')}</p>`;
+}
+function renderBank(){
+  const per=[4,6,7].map(n=>{const all=BANK.filter(b=>b.ch===n),ok=all.filter(b=>bDone[b.id]).length;return `<div class="pcard"><b>${tt('Глава','Chapter')} ${n}</b><small>${ok} / ${all.length}</small><div class="bar"><i style="width:${ok/all.length*100}%"></i></div></div>`}).join('');
+  $('#v-bank').innerHTML=`<div class="sh" style="margin-top:0"><span class="bubble"><span class="ms">assignment</span></span><div><h2>${tt('Задачи к финалу · Berk & DeMarzo','Final exam problems · Berk & DeMarzo')}</h2><p>${tt('Все задачи из конца глав 4, 6, 7 и решения из solutions manual — каждое число пересчитано. Реши сам, потом открой решение или разбор на доске.','Every end-of-chapter problem of chapters 4, 6, 7 with the solutions-manual method — every number recomputed. Solve it yourself, then open the solution or the canvas walkthrough.')}</p></div></div>
+  <div class="prow" style="grid-template-columns:repeat(3,minmax(0,1fr))">${per}</div>
+  <div class="toolbar"><div class="chips" style="flex-wrap:wrap"><button class="chip" data-bf="0" aria-pressed="${!bFilter}">${tt('Все','All')} (${BANK.length})</button>${[4,6,7].map(n=>`<button class="chip" data-bf="${n}" aria-pressed="${bFilter===n}">${tt('Глава','Chapter')} ${n}</button>`).join('')}</div><span class="sp"></span>
+  <input class="bsearch" type="search" id="bsearch" placeholder="${tt('Номер (4-12) или слово','Number (4-12) or a word')}" aria-label="${tt('Поиск задачи','Find a problem')}" value="${esc(bQuery)}"></div>
+  <div class="bk" id="bklist">${bankCards()}</div>`;
+}
+$('#v-bank').addEventListener('input',e=>{ if(e.target.id==='bsearch'){ bQuery=e.target.value; $('#bklist').innerHTML=bankCards() } });
+$('#v-bank').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.bf!=null){ bFilter=+b.dataset.bf; store.set('bf',bFilter); renderBank(); return }
+  const card=b.closest('.bq'); if(!card) return; const p=BANK.find(x=>x.id===card.dataset.b);
+  if(b.dataset.bs){ const s=card.querySelector('.bsol'); s.hidden=!s.hidden }
+  else if(b.dataset.bm){ if(bDone[p.id]) delete bDone[p.id]; else bDone[p.id]=1; store.set('bank',bDone); const y=window.scrollY; renderBank(); window.scrollTo({top:y}) }
+  else if(b.dataset.bd){ const tab=p.table?' Table: '+p.table.map(r=>r.join(' | ')).join(' ; ')+'.':'';
+    toTutor(`Solve Berk & DeMarzo problem ${p.id} on the board for a beginner. Follow this reference solution from the solutions manual exactly: the same method, the same intermediate numbers and the same final answer, one STEP card per calculation (use extra boards if there are more than 4 steps). Problem: ${p.en}${tab} Reference steps: ${p.steps.map((s,i)=>`${i+1}) ${s.h}${s.f?': '+s.f:''}${s.r?' = '+s.r:''}`).join('; ')}. Final answer: ${p.ans}`, tt('Задача ','Problem ')+p.id+': '+(UI==='en'?p.en.split('\n')[0]:p.ru)) }
+};
 
 /* ---------------- practice ---------------- */
 let qFilter=0; const solved=store.get('solved',{});
@@ -821,7 +880,7 @@ let aiQ=null;
 async function aiTask(){
   const box=$('#aiq');
   box.innerHTML=`<div class="card"><p class="muted" style="margin:0;display:flex;gap:10px;align-items:center"><span class="ms">hourglass_top</span>${tt('ИИ составляет задачу…','The AI is writing a problem…')}</p></div>`;
-  const chs=qFilter?[qFilter]:[3,4,6,7,8]; const c=chs[Math.floor(Math.random()*chs.length)];
+  const chs=qFilter?[qFilter]:[3,4,6,7]; const c=chs[Math.floor(Math.random()*chs.length)];
   try{
     const r=await stream({mode:'task',chapter:c,language:$('#lang').value,code:store.get('code','')},()=>{}); const v=JSON.parse((r.text.match(/\{[\s\S]*\}/)||['{}'])[0]);
     if(!v||typeof v.problem!=='string'||!isFinite(+v.answer)) throw new Error('bad');
@@ -839,7 +898,7 @@ function aiCard(b,card){
 
 /* ---------------- cheat sheet ---------------- */
 const sheetText=()=>CH.map(c=>`CH ${c.n} ${c.en.toUpperCase()}\n`+c.f.join('\n')+'\nTraps: '+c.traps.join(' ')).join('\n\n');
-$('#v-sheet').innerHTML=`<div class="sh" style="margin-top:0"><span class="bubble"><span class="ms">description</span></span><div><h2>${tt('Шпаргалка A4','A4 cheat sheet')}</h2><p>${tt('Все формулы финала: распечатай на A4 с двух сторон. Сторона 1 — главы 3, 4, 6; сторона 2 — главы 7, 8 и ловушки.','Every formula for the final: print it on both sides of an A4. Side 1: chapters 3, 4, 6; side 2: chapters 7, 8 and the traps.')}</p></div></div>
+$('#v-sheet').innerHTML=`<div class="sh" style="margin-top:0"><span class="bubble"><span class="ms">description</span></span><div><h2>${tt('Шпаргалка A4','A4 cheat sheet')}</h2><p>${tt('Все формулы финала: распечатай на A4 с двух сторон. Сторона 1 — главы 3, 4; сторона 2 — главы 6, 7 и ловушки.','Every formula for the final: print it on both sides of an A4. Side 1: chapters 3, 4; side 2: chapters 6, 7 and the traps.')}</p></div></div>
 <div class="toolbar"><button class="btn tonal" id="copy"><span class="ms">content_copy</span><span>${tt('Скопировать текст','Copy the text')}</span></button></div>
 <div class="sheet">${CH.map(c=>`<div class="card"><h3><span class="ms">${CHIC[c.n]}</span>${tt('Гл.','Ch.')} ${c.n} · ${esc(c.en)}</h3>${c.f.map(f=>`<div class="f">${esc(f)}</div>`).join('')}<p class="note" style="margin-top:10px">${esc(c.traps.slice(0,2).join(' '))}</p></div>`).join('')}
 <div class="card"><h3><span class="ms">swap_horiz</span>${tt('Перевод периодов','Converting periods')}</h3><div class="f">${tt(`Месячно: r/12, t×12   Квартал: r/4, t×4
@@ -861,7 +920,7 @@ $('#v-plan').onchange=e=>{ const d=e.target.dataset.d; if(d){ planDone[d]=e.targ
 async function start(){
   await Promise.race([Promise.all([document.fonts.load("500 16px 'Google Sans'"),document.fonts.load("600 16px 'Google Sans'"),document.fonts.load("500 14px 'Google Sans Code'")]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
   show(location.hash.slice(1)||store.get('view','learn'));
-  renderLearn(); renderPractice(); renderPlan();
+  renderLearn(); renderBank(); renderPractice(); renderPlan();
   const last=store.get('last',null);
   if(last&&last.boards?.length&&last.boards[0].length){ boards=last.boards; conv.replaceChildren(); for(const [c,t] of last.conv||[]){ const p=document.createElement('p'); p.className=c.includes('q')?'q':'a'; p.textContent=t; conv.appendChild(p) } drawBoard(boards.length-1,false) }
   else { boards=[WELCOME]; drawBoard(0,false) }
